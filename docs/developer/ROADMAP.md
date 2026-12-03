@@ -688,3 +688,9 @@ Tick a box only when the item is merged and verified as described in its phase.
   word into a translated sentence. `generateLocaleConfig` puts the app in Android 13's per-app
   language list once a translation lands. App()'s root-denial reset now runs in `onCreate`, as
   lint rejects a `remember` that returns Unit and an effect would come too late.
+- 2026-12-03: Ventoy on an `rw` drive boots images through the gadget: Ventoy 1.1.17 on a
+  32 GB sparse `rw` image booted the Tails 7.18 image to its desktop on the MSI laptop's UEFI.
+  1.1.18 stopped it with `unaligned pointer`, a GRUB regression in Ventoy itself
+  (ventoy/Ventoy#3772, fixed on its master by `06037474` and `32df278c`); the image read back
+  from the gadget matched Tails' published sha256, so the data path was clean. CorePlus failed
+  under UEFI because its El Torito catalog has no EFI entry. Documented in `usage.md`.

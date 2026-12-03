@@ -5,62 +5,31 @@
 
 # USB Arsenal
 
-USB Arsenal turns a rooted Android phone into several USB devices at once, over the one
-cable: a USB drive or CD-ROM holding any image, a network adapter that shares the phone's
-internet, and a keyboard and mouse that the phone drives.
+USB Arsenal turns a rooted Android phone into several USB devices at once, over the one cable:
+a drive or CD-ROM holding any image, a network adapter that shares the phone's internet, and a
+keyboard and mouse the phone drives. When you stop, the port goes back to Android, so ADB and
+file transfer work again.
 
-The app sets everything up for you, and gives the USB port back to Android when you stop,
-so ADB and file transfer work again.
-
-## What you get
-
-- **Boot a computer from your phone.** Put an ISO or a disk image on the phone and the
-  computer sees it as a USB drive or a CD/DVD. The app picks the right one for the image.
-- **A USB drive.** Share any image file with the computer, read-only or writable, up to
-  eight at once.
-- **Share the phone's internet.** The computer gets online through the cable. Or let a
-  [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) OpenWrt container be the
-  router.
-- **A keyboard and mouse.** Type and move the pointer on the computer from the app.
-- **Script the typing.** Write a [Quacky](https://github.com/ravindu644/Quacky) script and
-  the phone types it onto the computer at full speed, a whole install in one run
-  ([language](https://github.com/ravindu644/Quacky/blob/main/docs/language.md)).
-- **All at once.** Drives, internet and keyboard share one cable, and you can turn each on
-  or off without touching the others.
-- **Pick how it shows up.** Choose the device name and IDs the computer sees.
-- **Always recovers.** If anything goes wrong, `Stop all` gives the port back to Android.
-- **Eleven LCD themes**, from the amber default to Game Boy green.
-
-The same binary runs on a Linux board with a USB device port, and inside a privileged
-[Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) container.
-
-## Install a computer from your phone
-
-A pen drive, a keyboard and a network cable, all in one USB cable. Plug the phone into a
-machine that has a screen and nothing else:
-
-1. **Storage** serves the installer ISO, and the machine boots from it.
-2. **Keys + mouse** types into the installer from the phone, by hand or from a
-   [Quacky](https://github.com/ravindu644/Quacky) script that runs the whole install.
-3. **Tether** puts the installer online through the phone, for its packages and updates.
-
-All three run at once, and turning one off leaves the others running.
-
-## Requirements
-
-- A rooted phone running Android 8 or newer.
-- A kernel with USB configfs. The app checks this for you before it installs anything
-  ([kernel requirements](kernel-patches/README.md)).
+- **Boot a computer** from an ISO the phone serves as a drive or a CD/DVD, or from
+  [Ventoy on a writable drive](docs/usage.md#ventoy-on-an-rw-drive).
+- **Up to eight drives**, each read-only or writable.
+- **The phone's internet** over the cable, or a
+  [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) OpenWrt container as the router.
+- **A keyboard and mouse**, by hand or from a [Quacky](https://github.com/ravindu644/Quacky)
+  script that types a whole install.
+- **All at once, on one cable.** Turn each on or off alone; `Stop all` always gives the port back.
 
 ## Get started
 
-1. Install the APK from the [latest release](https://github.com/ravindu644/USB-Arsenal/releases/latest),
+1. You need a rooted phone on Android 8 or newer, with a kernel that has USB configfs. The app
+   checks it for you ([kernel requirements](kernel-patches/README.md)).
+2. Install the APK from the [latest release](https://github.com/ravindu644/USB-Arsenal/releases/latest),
    grant it root, and let it install the backend.
-2. Put an ISO or a disk image in `/sdcard/USB-Arsenal/Disks`, open **Storage** and pick it.
-3. Flip the switch on Home and plug the phone into a computer.
+3. Put an ISO or a disk image in `/sdcard/USB-Arsenal/Disks`, pick it in **Storage**, flip the
+   switch on Home and plug the phone in.
 
-Everything the app does, a root shell can do with `usb-arsenal` ([usage](docs/usage.md)).
-Linux boards and the KernelSU module are in the [installation guide](docs/installation.md).
+A root shell does everything the app does with `usb-arsenal` ([usage](docs/usage.md)). Linux
+boards, containers and the KernelSU module are in the [installation guide](docs/installation.md).
 
 ## Screenshots
 
@@ -77,16 +46,10 @@ Linux boards and the KernelSU module are in the [installation guide](docs/instal
   </tr>
 </table>
 
-## Security
-
 > [!WARNING]
->
-> USB Arsenal runs as root and controls the phone's USB port.
->
-> Anyone who can write to a `/dev/hidg*` node can type on the computer it is plugged
-> into. The nodes are `0660 root` by default; widen that only on purpose.
->
-> A profile can borrow a real vendor's USB IDs. That is your choice to make.
+> USB Arsenal runs as root. Anyone who can write to a `/dev/hidg*` node can type on the computer,
+> so the nodes stay `0660 root` unless you widen them. A profile can borrow a real vendor's USB IDs;
+> that is your call.
 
 ## Documentation
 
@@ -106,16 +69,16 @@ Developer notes (architecture, kernel research, the design language, roadmap) li
 
 ## Credits
 
-- The Linux USB gadget subsystem: `f_mass_storage`, `f_hid`, `f_ncm`, `f_rndis` and
-  configfs do the real work.
+- The Linux USB gadget subsystem: `f_mass_storage`, `f_hid`, `f_ncm`, `f_rndis` and configfs
+  do the real work.
 - DriveDroid, which showed a phone can boot a PC.
 - [libinput](https://gitlab.freedesktop.org/libinput/libinput), whose tap, scroll and gesture
-  rules the app's touchpad follows.
-- [Jersey 10](https://fonts.google.com/specimen/Jersey+10), [Silkscreen](https://fonts.google.com/specimen/Silkscreen)
-  and [VT323](https://fonts.google.com/specimen/VT323), the app's faces, under the
+  rules the touchpad follows.
+- [Jersey 10](https://fonts.google.com/specimen/Jersey+10),
+  [Silkscreen](https://fonts.google.com/specimen/Silkscreen) and
+  [VT323](https://fonts.google.com/specimen/VT323), the app's faces, under the
   [SIL Open Font License 1.1](https://scripts.sil.org/OFL).
 
 ## License
 
-[GNU General Public License v3.0](./LICENSE). Copyright (C) 2026
-[ravindu644](https://github.com/ravindu644).
+[GNU General Public License v3.0](./LICENSE). Copyright (C) 2026 [ravindu644](https://github.com/ravindu644).

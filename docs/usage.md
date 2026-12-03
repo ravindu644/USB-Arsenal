@@ -157,6 +157,26 @@ finish well inside a client's 30 s timeout.
 Make a blank 4 GB pen drive: `truncate -s 4G pendrive.img`, then
 `usb-arsenal storage start --mode rw pendrive.img` and format it from the host.
 
+### Ventoy on an `rw` drive
+
+[Ventoy](https://github.com/ventoy/Ventoy) installs onto an `rw` drive like onto any pen
+drive, and it then boots ISOs and images copied into it from its own menu. It works on a stock
+kernel, since the gadget only serves a plain disk and Ventoy plays the disc itself.
+
+1. `truncate -s 32G ventoy.img`, then `usb-arsenal storage start --mode rw ventoy.img`.
+2. On the host, install Ventoy onto the new drive and copy ISOs to its Ventoy partition.
+3. Boot the PC from the phone and pick an image from Ventoy's menu.
+
+Verified with Ventoy 1.1.17 booting the Tails 7.18 image on a 2021 MSI laptop's UEFI.
+Ventoy 1.1.18 has a bug in its GRUB that stops such images with `unaligned pointer`
+([ventoy/Ventoy#3772](https://github.com/ventoy/Ventoy/issues/3772)); it is fixed on Ventoy's
+master branch, so use 1.1.17 or a newer release.
+
+`dvd` and `cdrom` still have their place. They boot the ISO itself, with Secure Boot and no
+Ventoy in between, pick any ISO already on the phone with no copying, and work for hosts
+Ventoy does not serve, such as a running OS that wants a disc. An ISO with no x64 UEFI loader
+(TinyCore's 32-bit CorePlus, for one) boots neither way under UEFI.
+
 ## hid
 
 ```sh
