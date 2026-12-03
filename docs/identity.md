@@ -64,3 +64,7 @@ at once. `generate` only writes your own file and needs no root.
   any VID/PID works on every host. A borrowed real vendor ID (Google `18d1`, Samsung
   `04e8`) works too, but it belongs to that vendor, so that is your call. A host with
   that vendor's driver for that exact PID may try to bind it.
+
+---
+
+Previous: [Tethering](tethering.md) | Next: [Containers](containers.md)

@@ -76,3 +76,7 @@ Builds are static, against musl. `make` looks for `<triplet>-gcc` in `$MUSL_CROS
 
 Remove the module in KernelSU: its uninstall script runs `usb-arsenal stop` and removes the
 binary. For a manual install, run `usb-arsenal stop`, and delete the binary and `/data/local/USB-Arsenal` (or `/var/lib/USB-Arsenal`).
+
+---
+
+Next: [Android app guide](app.md)

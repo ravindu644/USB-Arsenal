@@ -11,7 +11,7 @@ keyboard and mouse the phone drives. When you stop, the port goes back to Androi
 file transfer work again.
 
 - **Boot a computer** from an ISO the phone serves as a drive or a CD/DVD, or from
-  [Ventoy on a writable drive](docs/usage.md#ventoy-on-an-rw-drive).
+  [Ventoy on a writable drive](docs/recipes.md#boot-many-isos-with-ventoy).
 - **Up to eight drives**, each read-only or writable.
 - **The phone's internet** over the cable, or a
   [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) OpenWrt container as the router.
@@ -55,9 +55,10 @@ boards, containers and the KernelSU module are in the [installation guide](docs/
 
 | Page | What it covers |
 |------|----------------|
-| [The app](docs/app.md) | Setup, every screen, keys and TalkBack. |
+| [Android app guide](docs/app.md) | Setup, every screen, keys and TalkBack. |
+| [Recipes](docs/recipes.md) | Booting a PC from an ISO, a phone-hosted pen drive, Ventoy, a whole install. |
 | [Installation](docs/installation.md) | The KernelSU module, a manual install, Linux boards. |
-| [Usage](docs/usage.md) | Every `usb-arsenal` command and option, with examples. |
+| [Command line reference](docs/usage.md) | Every `usb-arsenal` command and option, with examples. |
 | [Tethering](docs/tethering.md) | NAT mode, OpenWrt gateway mode, the host side. |
 | [Containers](docs/containers.md) | Running USB Arsenal inside a container. |
 | [Identity profiles](docs/identity.md) | Vendor and product IDs, names, serial, defaults. |

@@ -56,3 +56,7 @@ Everything USB Arsenal keeps lives in one directory:
 | `Pids/`, `Net/` | the tether process's pid and status |
 | `Gadget/` | the hand-back record, the lock, the setup, the active profile, HID permissions |
 | `bin/` | the binary |
+
+---
+
+Previous: [Identity profiles](identity.md) | Next: [Troubleshooting](troubleshooting.md)

@@ -693,4 +693,8 @@ Tick a box only when the item is merged and verified as described in its phase.
   1.1.18 stopped it with `unaligned pointer`, a GRUB regression in Ventoy itself
   (ventoy/Ventoy#3772, fixed on its master by `06037474` and `32df278c`); the image read back
   from the gadget matched Tails' published sha256, so the data path was clean. CorePlus failed
-  under UEFI because its El Torito catalog has no EFI entry. Documented in `usage.md`.
+  under UEFI because its El Torito catalog has no EFI entry. Documented in `recipes.md`.
+- 2026-12-03: User docs split by job, after Droidspaces' layout: `app.md` is the app guide in
+  screen order (Quacky was missing), the new `recipes.md` holds the step-by-step projects
+  (booting from an ISO, a whole install, a pen drive, Ventoy), `usage.md` is the command line
+  reference with the JSON formats in one section, and every user page ends in Previous/Next.

@@ -104,3 +104,7 @@ restored it.
 next start. An edit of the active profile counts from the next start too, since the active
 profile is a link to your file. `identity show` names a linked file that has gone
 (`(missing)`): the host then gets the built-in defaults.
+
+---
+
+Previous: [Containers](containers.md)

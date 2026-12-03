@@ -106,3 +106,7 @@ VirtualAP itself is not running.
   nmcli connection add type ethernet con-name "USB Arsenal (no default route)" \
     match.interface-name "enp0s20f0u*" ipv4.never-default yes ipv6.never-default yes
   ```
+
+---
+
+Previous: [Command line reference](usage.md) | Next: [Identity profiles](identity.md)
