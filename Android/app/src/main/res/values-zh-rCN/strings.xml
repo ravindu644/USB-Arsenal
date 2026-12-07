@@ -1,0 +1,482 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Words more than one screen uses. DESIGN.md's Copy section is the voice: short, lowercase
+         where the screen shows it lowercase; a Silkscreen label is drawn uppercase whatever it says -->
+    <string name="common_log">日志</string>
+    <string name="common_settings">设置</string>
+    <!-- Bottom keys -->
+    <string name="common_cancel">取消</string>
+    <string name="common_save">保存</string>
+    <string name="common_create">创建</string>
+    <string name="common_done">完成</string>
+    <string name="common_discard">放弃</string>
+    <string name="common_apply">应用</string>
+    <string name="common_home">主页</string>
+    <string name="common_retry">重试</string>
+    <string name="common_copy_log">复制日志</string>
+    <!-- The identity in force when no profile is set: Home, Identity and the profile list -->
+    <string name="common_built_in">内置标识</string>
+    <!-- A command that failed without saying why; %1$s is its exit code -->
+    <string name="common_failed_exit">失败（退出码 %1$s）</string>
+    <!-- The top bar's back key, and what a screen reader says for it -->
+    <string name="common_back_key">&lt; 返回</string>
+    <string name="common_back">返回</string>
+
+    <!-- The hero over the function rows -->
+    <string name="home_idle">空闲</string>
+    <!-- The bottom bar once usb-arsenal has not answered three reads in a row -->
+    <string name="home_no_answer">usb-arsenal 无响应</string>
+    <!-- The attention key: what is wrong with the backend, then its fix -->
+    <string name="home_backend_update">后端有更新</string>
+    <string name="home_not_installed">未安装</string>
+    <string name="home_module_missing">模块缺失</string>
+    <string name="home_backend_broken">后端损坏</string>
+    <string name="home_fix_update">更新</string>
+    <string name="home_fix_install">安装</string>
+    <string name="home_fix_reinstall">重新安装</string>
+
+    <!-- The gadget as every screen shares it: Home's function rows, the bottom bar's line while a
+         command runs, the faults a command leaves, and what su answered -->
+    <!-- The functions, as Home's rows name them -->
+    <string name="gadget_fn_storage">USB 存储模拟</string>
+    <string name="gadget_fn_tether">USB 网络共享</string>
+    <string name="gadget_fn_hid">HID 键鼠模拟</string>
+
+    <!-- The bottom bar while a command runs: what it does in a few words -->
+    <string name="gadget_says_stop_all">正在停止全部功能</string>
+    <string name="gadget_says_identity_unset">正在切回内置标识</string>
+    <string name="gadget_says_identity_set">正在切换标识</string>
+    <string name="gadget_says_eject">正在弹出驱动器</string>
+    <string name="gadget_says_storage_start">正在启动 USB 存储模拟</string>
+    <string name="gadget_says_storage_apply">正在应用 USB 存储模拟设置</string>
+    <string name="gadget_says_storage_stop">正在停止 USB 存储模拟</string>
+    <string name="gadget_says_tether_start">正在启动 USB 网络共享</string>
+    <string name="gadget_says_tether_apply">正在应用 USB 网络共享设置</string>
+    <string name="gadget_says_tether_stop">正在停止 USB 网络共享</string>
+    <string name="gadget_says_hid_start">正在启动 HID 键鼠模拟</string>
+    <string name="gadget_says_hid_apply">正在应用 HID 键鼠模拟设置</string>
+    <string name="gadget_says_hid_stop">正在停止 HID 键鼠模拟</string>
+
+    <!-- Faults under a row or over the bottom bar; the screen puts a [-] mark before each -->
+    <!-- %1$s is the exit code. "setup set" is the command and stays as it is -->
+    <string name="gadget_setup_set_failed">setup set 失败（退出码 %1$s）</string>
+    <string name="gadget_another_running">另一个命令正在运行</string>
+    <!-- %1$s is a number of seconds; the s after it is the unit -->
+    <string name="gadget_timed_out_after">超时（%1$ss）</string>
+
+    <!-- The sheet Back opens on a function screen with a change not applied yet -->
+    <string name="gadget_not_applied">未应用</string>
+    <string name="gadget_apply_note_storage">主机看到的驱动器仍保持原状。选择「应用」会加载更改，并可能重连所有驱动器；选择「放弃」会还原选择。</string>
+    <string name="gadget_apply_note_tether">USB 网络共享仍按原设置运行。选择「应用」会短暂重连 USB 设备及其所有驱动器和功能；选择「放弃」会还原设置。</string>
+    <string name="gadget_apply_note_hid">HID 键鼠模拟仍按原设置运行。选择「应用」会短暂重连 USB 设备及其所有驱动器和功能。</string>
+
+    <!-- Home's row, first line, when the kernel lacks the function; the second line is the
+         kernel option it needs -->
+    <string name="gadget_row_no_storage">此内核不支持大容量存储</string>
+    <string name="gadget_row_no_tether">此内核不支持 ncm 或 rndis</string>
+    <string name="gadget_row_no_hid">此内核不支持 hid</string>
+    <!-- Home's row, first line, while its command runs; the second line is the command -->
+    <string name="gadget_row_stopping">停止中</string>
+    <string name="gadget_row_starting">启动中</string>
+    <!-- Storage's row, second line: on with no image in any drive -->
+    <string name="gadget_row_no_medium">无介质</string>
+    <!-- Storage's row while off: what it does, over two lines -->
+    <string name="gadget_row_storage_off_1">ISO 与磁盘镜像</string>
+    <string name="gadget_row_storage_off_2">作为主机的驱动器</string>
+    <!-- Tether's row while off, over two lines -->
+    <string name="gadget_row_tether_off_1">手机的网络</string>
+    <string name="gadget_row_tether_off_2">通过 USB 分享给主机</string>
+    <!-- Tether's row while on, second line. %1$s is the container's name, which can be empty -->
+    <string name="gadget_row_gateway">网关 %1$s</string>
+    <string name="gadget_row_no_network_side">网络服务未运行</string>
+    <!-- %1$s is the interface the phone's internet leaves by, such as wlan0 -->
+    <string name="gadget_row_via">经由 %1$s</string>
+    <string name="gadget_row_no_upstream">暂无上行网络</string>
+    <!-- HID's row while on. %1$s is the device node, such as /dev/hidg1 -->
+    <string name="gadget_row_keyboard">键盘 %1$s</string>
+    <string name="gadget_row_mouse">鼠标 %1$s</string>
+    <!-- HID's row while off, over two lines -->
+    <string name="gadget_row_hid_off_1">一套键盘和鼠标</string>
+    <string name="gadget_row_hid_off_2">供主机使用</string>
+
+    <!-- What the Root step shows after "$ su", as a shell would print it; su is the command -->
+    <string name="gadget_su_none">（无 su）</string>
+    <string name="gadget_su_not_found">su：无法访问或未找到</string>
+    <!-- %1$s is a number of seconds; the s after it is the unit -->
+    <string name="gadget_su_no_answer">su：%1$ss 内无响应</string>
+    <string name="gadget_su_denied">su：权限被拒绝</string>
+    <!-- A root command that could not start at all: the phone has no su this app may run -->
+    <string name="gadget_no_su">无 su</string>
+    <!-- Why a backend read gave nothing back, on the Check step -->
+    <string name="gadget_read_timed_out">超时</string>
+    <!-- %1$s is the exit code -->
+    <string name="gadget_read_exit">退出码 %1$s</string>
+
+    <!-- The Storage screen and its Create sheet. The mode names (auto, cd, dvd, disk, rw) and the
+         size units (M, G, MB, GB) are the backend's own tokens and are not translated -->
+    <!-- The screen: its title, the keys under it, the mode box and the empty folder -->
+    <string name="storage_title">USB 存储模拟</string>
+    <string name="storage_pick_image">选择镜像</string>
+    <string name="storage_mode">模式</string>
+    <string name="storage_no_image">未加载镜像</string>
+
+    <!-- The line under the mode segments: what the host gets in each mode. Keep each one no
+         longer than storage_warning_truncated, which takes its place. 2.36G is the most a CD-ROM holds -->
+    <string name="storage_hint_auto">有分区→disk；否则 cd，超2.36G→dvd</string>
+    <string name="storage_hint_cdrom">只读 cd-rom，最大 2.36G</string>
+    <string name="storage_hint_dvd">只读，2048 字节扇区，容量不限</string>
+    <string name="storage_hint_disk">只读磁盘</string>
+    <string name="storage_hint_rw">可写磁盘，主机可修改</string>
+    <!-- In the hint's place, inverted, when a CD-ROM image is larger than a CD-ROM can be -->
+    <string name="storage_warning_truncated">超过 2.36G：主机只能读取部分光盘内容</string>
+
+    <!-- Faults when an image is picked; the app puts "[-] " before each -->
+    <!-- %1$s is the list of extensions, ".iso .img .bin .raw .ima .dd" -->
+    <string name="storage_not_image">不是磁盘镜像或 ISO（%1$s）</string>
+    <!-- %1$s is the images folder, /sdcard/USB-Arsenal/Disks -->
+    <string name="storage_no_path">该选择器无法返回文件路径；请把镜像复制到 %1$s</string>
+    <string name="storage_cannot_open">无法打开该文件</string>
+    <!-- %1$s is the error root gave, in English -->
+    <string name="storage_cannot_ask_root">无法以 root 查询该文件：%1$s</string>
+
+    <!-- The Create sheet: a new disk image -->
+    <string name="storage_create_name">镜像名</string>
+    <string name="storage_create_taken">名称已存在</string>
+    <string name="storage_create_size">大小</string>
+    <!-- Beside Size; %1$s is the free space, as "12.4G" -->
+    <string name="storage_create_free">剩余 %1$s</string>
+    <!-- Under the size when a full image would not fit; %1$s is the free space, as "12.4G" -->
+    <string name="storage_create_too_big">超过可用空间（%1$s）</string>
+    <!-- A sparse image takes no space until the host writes to it -->
+    <string name="storage_create_sparse">稀疏镜像</string>
+    <!-- While a full image is written: %1$s written so far of %2$s, as "1.2G of 4.0G" -->
+    <string name="storage_create_progress">%1$s / %2$s</string>
+    <!-- Faults on the sheet; the app puts "[-] " before each. %1$s is the image's file name -->
+    <string name="storage_create_exists">%1$s 已存在</string>
+    <string name="storage_create_no_root">无 root 权限</string>
+    <string name="storage_create_short">镜像写入不完整，已被删除</string>
+
+    <!-- Tether: the phone's internet for the host over USB, or the link handed to a container -->
+    <string name="tether_title">USB 网络共享</string>
+
+    <!-- The chain: Host, the wire, Phone, the wire, then Upstream or the container -->
+    <string name="tether_host">主机</string>
+    <string name="tether_phone">手机</string>
+    <!-- Under Phone while tether is not running, where its interface would be -->
+    <string name="tether_off">关闭</string>
+    <!-- The wire from the phone onward: to a container, with no network side, or through NAT -->
+    <string name="tether_virtual_cable">虚拟线缆</string>
+    <string name="tether_no_network_side">网络服务未运行</string>
+    <string name="tether_masquerade">IP 动态伪装</string>
+    <!-- Under the container's node while it has not taken the link yet -->
+    <string name="tether_waiting">等待中</string>
+    <!-- The interface the phone's internet leaves by: a node in the chain, a row and its sheet -->
+    <string name="tether_upstream">上行网络</string>
+    <!-- The Upstream choice that leaves the pick to usb-arsenal -->
+    <string name="tether_upstream_auto">自动</string>
+    <!-- The traffic counters: sent and received -->
+    <string name="tether_tx">发送</string>
+    <string name="tether_rx">接收</string>
+
+    <!-- The settings the next start brings up -->
+    <string name="tether_configure">配置</string>
+    <string name="tether_gateway">网关</string>
+    <!-- What a screen reader says for the Gateway switch -->
+    <string name="tether_gateway_mode">网关模式</string>
+    <!-- Beside the Gateway switch when Droidspaces, which runs the containers, is not installed -->
+    <string name="tether_no_droidspaces">未安装 Droidspaces</string>
+    <!-- A Droidspaces container: the chain's node before one is picked, the row and its sheet -->
+    <string name="tether_container">容器</string>
+    <!-- %1$s is the container's name -->
+    <string name="tether_container_not_running">%1$s · 未运行</string>
+    <!-- The interface inside the container that takes the link -->
+    <string name="tether_its_iface">容器接口</string>
+    <string name="tether_host_ipv4">主机 IPv4</string>
+    <string name="tether_host_ipv6">主机 IPv6</string>
+    <!-- Host IPv4 with a gateway: the container gives the host its address -->
+    <string name="tether_by_container">由容器分配</string>
+    <!-- The switch's label, and what a screen reader says for it -->
+    <string name="tether_dhcp_nat">DHCP 与 NAT</string>
+    <string name="tether_no_nat">此内核不支持 nat</string>
+    <string name="tether_address">地址</string>
+    <string name="tether_dns">DNS</string>
+
+    <!-- Under a field while what is typed cannot be used -->
+    <string name="tether_iface_problem">接口名，最长 15 个字符</string>
+    <string name="tether_address_problem">手机 IPv4 地址，可带 /8 至 /30 前缀</string>
+    <string name="tether_dns_problem">IPv4 地址，用英文逗号分隔，最多 127 个字符</string>
+
+    <!-- The Container sheet with nothing to pick -->
+    <string name="tether_containers_reading">正在读取 Droidspaces 容器列表</string>
+    <string name="tether_containers_unreadable">无法读取 Droidspaces 容器列表</string>
+    <string name="tether_containers_none">没有正在运行的容器</string>
+
+    <!-- HID: the keyboard and mouse the host sees, and the keyboard's poll interval -->
+    <string name="hid_title">HID 键鼠模拟</string>
+
+    <!-- The cards into Keys + mouse and Quacky; the line under the first shows the device
+         nodes while HID runs, this text otherwise -->
+    <string name="hid_keys_card">键鼠控制</string>
+    <string name="hid_keys_card_off">触控板与按键</string>
+    <!-- Under Quacky, the name of the typing engine -->
+    <string name="hid_quacky_card">脚本自动输入</string>
+
+    <!-- How often the host polls the keyboard, set with the - and + keys -->
+    <string name="hid_interval">轮询间隔</string>
+    <!-- On a kernel that cannot change it. %1$s is the period in milliseconds: 1, or 10 on a USB 1.1 host -->
+    <string name="hid_interval_fixed">%1$s ms，内核固定，不可调整</string>
+    <!-- What a screen reader says for the - and + keys -->
+    <string name="hid_interval_shorter">缩短间隔</string>
+    <string name="hid_interval_longer">延长间隔</string>
+
+    <!-- Keys + mouse: the screen's title and its two tabs -->
+    <string name="keyboard_title">键鼠控制</string>
+    <string name="keyboard_tab_mouse">鼠标</string>
+    <string name="keyboard_tab_keys">按键</string>
+    <!-- Mouse tab: what a screen reader says for the touchpad's corner key and for the key that leaves full screen -->
+    <string name="keyboard_full_screen">全屏</string>
+    <string name="keyboard_leave_full_screen">退出全屏</string>
+    <!-- Mouse tab: the settings under the touchpad -->
+    <string name="keyboard_configure">配置</string>
+    <string name="keyboard_speed">指针速度</string>
+    <string name="keyboard_natural_scroll">自然滚动</string>
+    <!-- Keys tab: the label over the box whose text is typed on the host -->
+    <string name="keyboard_type">输入</string>
+    <!-- Over the shaded page while HID is off, or when the kernel has no HID; the line break keeps it in a narrow box -->
+    <string name="keyboard_hid_off">在主页开启 HID 键鼠模拟\n才能使用此页</string>
+    <string name="keyboard_no_hid">此内核\n不支持 HID</string>
+
+    <!-- Quacky, the HID typing engine; its name stays as it is -->
+    <!-- The two tabs: Edit the script, Run it -->
+    <string name="quacky_tab_edit">编辑</string>
+    <string name="quacky_tab_run">运行</string>
+    <!-- Edit tab: the row that opens the script list, and its value before the script has a name -->
+    <string name="quacky_file">文件</string>
+    <string name="quacky_new_script">新建脚本</string>
+    <!-- Edit tab's bottom key, and the title of the sheet that names the copy -->
+    <string name="quacky_save_as">另存为</string>
+    <!-- Run tab: the note above the keys while HID is off, and the keys -->
+    <string name="quacky_hid_off">在主页开启 HID 键鼠模拟，才能向主机输入</string>
+    <string name="quacky_dry_run">模拟运行</string>
+    <string name="quacky_run">运行</string>
+    <string name="quacky_stop">停止</string>
+    <!-- Run tab: the row that opens the Options sheet, and the sheet's title -->
+    <string name="quacky_options">选项</string>
+    <!-- The Options row's value: %1$s is the typing speed in lowercase (normal, fast, ultra), %2$s the pause between keys in milliseconds -->
+    <string name="quacky_options_value">%1$s · %2$s ms</string>
+    <!-- Run tab: printed in the terminal when the quacky binary does not start -->
+    <string name="quacky_cannot_start">无法启动 quacky</string>
+    <!-- Shown when a script cannot be opened; %1$s is its file name -->
+    <string name="quacky_cannot_read">无法读取 %1$s</string>
+    <!-- The sheet Back opens over unsaved edits; Apply and Discard are its keys -->
+    <string name="quacky_unsaved">有未保存的修改。选择「应用」会保存修改；选择「放弃」会丢弃修改。</string>
+    <!-- The script list sheet -->
+    <string name="quacky_scripts">脚本</string>
+    <string name="quacky_no_scripts">还没有脚本</string>
+    <!-- The script list's key, and the title of the sheet that names a fresh script -->
+    <string name="quacky_new">新建</string>
+    <!-- The sheet before opening another script over unsaved edits; %1$s is the open script's file name -->
+    <string name="quacky_discard_title">放弃修改？</string>
+    <string name="quacky_has_unsaved">%1$s 有未保存的修改</string>
+    <!-- The Options sheet: the three typing speeds, the pause between keys and its unit, and the keyboard node typed to -->
+    <string name="quacky_speed_normal">常规</string>
+    <string name="quacky_speed_fast">快速</string>
+    <string name="quacky_speed_ultra">极速</string>
+    <string name="quacky_pace">按键间隔</string>
+    <!-- Milliseconds -->
+    <string name="quacky_ms">ms</string>
+    <string name="quacky_target">输入目标</string>
+    <string name="quacky_no_keyboard">无键盘</string>
+    <!-- The New and Save as sheet: the script's name field, and the warning when a script already has that name -->
+    <string name="quacky_name">脚本名</string>
+    <string name="quacky_name_taken">名称已存在</string>
+
+    <!-- The Identity screen and its Create or Edit sheet: how the gadget names itself to the host -->
+    <!-- The screen: its title, the key beside Create, and the list's header -->
+    <string name="identity_title">设备标识</string>
+    <!-- The key that opens the sheet on a profile, and that sheet's title -->
+    <string name="identity_edit">编辑</string>
+    <string name="identity_profiles">配置文件</string>
+    <!-- The profile panel's last line when the serial is left empty -->
+    <string name="identity_serial_from_phone">序列号取自本机</string>
+    <!-- Under the panel when the profile set is no longer there; %1$s is its file. Built-in as
+         in common_built_in -->
+    <string name="identity_missing">%1$s 已丢失：主机将看到内置标识</string>
+    <!-- A fault, after "[-] ": a profile was picked before the app read which one is in use -->
+    <string name="identity_not_read_yet">尚未读取当前生效的配置文件</string>
+    <!-- The sheet on Back when a profile was picked while the host sees the gadget. Apply and
+         Discard are the sheet's keys -->
+    <string name="identity_not_applied">主机看到的仍是旧标识。选择「应用」会让 USB 设备重连一次；选择「放弃」会保留旧标识。</string>
+
+    <!-- The Create or Edit sheet's fields -->
+    <string name="identity_field_name">配置名</string>
+    <!-- The product name the host shows for the gadget -->
+    <string name="identity_field_product">产品名</string>
+    <!-- The manufacturer name the host shows for the gadget -->
+    <string name="identity_field_maker">制造商</string>
+    <string name="identity_field_serial">序列号</string>
+    <!-- Hint in the empty Serial field -->
+    <string name="identity_serial_placeholder">取自本机</string>
+    <!-- The vendor and product IDs, two four-digit hex numbers -->
+    <string name="identity_field_ids">USB ID</string>
+    <!-- The most current the gadget asks the host for -->
+    <string name="identity_field_power">最大电流</string>
+
+    <!-- What is wrong with a field, shown under it -->
+    <string name="identity_problem_no_name">需要文件名</string>
+    <string name="identity_problem_name_chars">仅限英文字母、数字、空格和 . _ -</string>
+    <string name="identity_problem_name_taken">名称已存在</string>
+    <string name="identity_problem_empty">不能为空</string>
+    <string name="identity_problem_ascii">仅限 ASCII 字母、数字和符号</string>
+    <!-- The # character is not allowed -->
+    <string name="identity_problem_hash">不能包含 #</string>
+    <string name="identity_problem_too_long">最长 126 个字符</string>
+    <string name="identity_problem_ids">各为四位十六进制数字</string>
+    <!-- A fault when saving, after "[-] ": a new profile's name is already a file -->
+    <string name="identity_profile_exists">同名配置文件已存在</string>
+
+    <!-- First launch: Welcome, Root, Controller, Check and Backend (the install). The shell comments
+         are typed after "# " the app adds itself, so they stay lowercase as a shell comment would -->
+    <!-- Welcome: one line beside each function's sprite, then the key that starts setup -->
+    <string name="setup_feature_storage">引导 iso 或共享磁盘</string>
+    <string name="setup_feature_tether">通过 usb 线共享网络</string>
+    <string name="setup_feature_hid">在主机上使用键盘鼠标</string>
+    <string name="setup_get_started">开始使用</string>
+
+    <!-- Root, Controller and Check: the key to the next step -->
+    <string name="setup_next">下一步</string>
+
+    <!-- Root: the screen's title, the shell comment while su is asked, and the one once it said yes -->
+    <string name="setup_title_root">Root</string>
+    <string name="setup_root_asking">正在检查 root 权限</string>
+    <string name="setup_root_granted">已获得 root 权限！</string>
+    <!-- The shade over every screen while the app has no root; the line break is where it wraps -->
+    <string name="setup_no_root">请授予 root 权限\n然后重新打开应用</string>
+
+    <!-- Check: the screen's title, the shell comment above usb-arsenal check, and the key that runs it again -->
+    <string name="setup_title_check">检查</string>
+    <string name="setup_check_comment">正在检查此内核是否支持 usb arsenal</string>
+    <string name="setup_recheck">重新检查</string>
+    <!-- Under check's output when the app ships no binary for this phone. %1$s is the CPU ABI, e.g. arm64-v8a -->
+    <string name="setup_check_no_binary">没有适用于 %1$s 的 usb-arsenal 二进制文件</string>
+    <!-- Under check's output when it stopped without saying why -->
+    <string name="setup_check_failed">检查失败</string>
+
+    <!-- Backend (the install): the screen's title and the shell comments above the installer -->
+    <string name="setup_title_backend">后端</string>
+    <!-- %1$s is the installed version, %2$s the one this app brings -->
+    <string name="setup_install_update">更新 %1$s → %2$s</string>
+    <!-- %1$s is the version, %2$s the CPU architecture, e.g. aarch64 -->
+    <string name="setup_install_version">usb-arsenal %1$s（%2$s）</string>
+    <string name="setup_install_gadget_stays">更新期间 USB 设备保持连接</string>
+    <!-- The label Android gives the copied install log -->
+    <string name="setup_install_clip">安装日志</string>
+
+    <!-- The installer's own lines, after a [+], [-] or [!] the app adds; the commands' output between them is not translated -->
+    <!-- %1$s is the CPU ABI, e.g. arm64-v8a -->
+    <string name="setup_installer_no_binary">没有适用于 %1$s 的 usb-arsenal 二进制文件</string>
+    <!-- %1$s is the architecture, e.g. aarch64 -->
+    <string name="setup_installer_arch">设备架构：%1$s</string>
+    <!-- %1$s is a folder on the phone -->
+    <string name="setup_installer_binary">正在安装二进制文件到 %1$s</string>
+    <!-- quacky is the HID typing engine's name. %1$s is a folder on the phone -->
+    <string name="setup_installer_quacky">正在安装 quacky 到 %1$s</string>
+    <!-- %1$s is a folder on the phone -->
+    <string name="setup_installer_module">正在安装开机模块到 %1$s</string>
+    <string name="setup_installer_installed">安装完成</string>
+    <string name="setup_installer_check_failed">已安装，但安装后检查失败</string>
+    <string name="setup_installer_reboot">重启以加载 SELinux 规则</string>
+    <string name="setup_installer_timed_out">超时</string>
+
+    <!-- Controller: shown on a phone with more than one USB controller -->
+    <string name="setup_title_controller">控制器</string>
+    <string name="setup_controller_help">这台手机有多个 USB 控制器，请选择数据线插入的那个。</string>
+    <!-- Under each controller's kernel state, what that state means -->
+    <string name="setup_udc_configured">电脑正在使用</string>
+    <string name="setup_udc_suspended">已连接，电脑处于睡眠</string>
+    <string name="setup_udc_plugged">已连接，尚未经电脑配置</string>
+    <string name="setup_udc_unplugged">未连接任何设备</string>
+
+    <!-- Settings and Fonts. A section heading is drawn uppercase whatever it says -->
+    <!-- Identity section: the row that opens Identity, beside the profile in force -->
+    <string name="settings_section_identity">设备标识</string>
+    <string name="settings_profile">配置文件</string>
+
+    <!-- USB section, on a phone with more than one controller -->
+    <string name="settings_section_usb">USB</string>
+    <!-- The row and the sheet that picks the controller -->
+    <string name="settings_controller">控制器</string>
+    <!-- The row's value when no controller is picked -->
+    <string name="settings_controller_none">无</string>
+    <!-- Under the row while the gadget is bound, which is when the controller cannot change -->
+    <string name="settings_controller_bound">停止全部功能后才能更改</string>
+    <!-- The sheet when no controller was found -->
+    <string name="settings_controller_empty">未找到控制器</string>
+
+    <!-- Backend section -->
+    <string name="settings_section_backend">后端</string>
+    <!-- The switch that puts usb-arsenal on PATH -->
+    <string name="settings_system_path">加入系统 PATH</string>
+    <!-- Under the switch once it was flipped: the link is read at boot -->
+    <string name="settings_path_next_boot">下次开机生效</string>
+    <!-- Under the switch when it is turned on with no backend installed -->
+    <string name="settings_path_install_first">请先安装后端</string>
+    <!-- The key that runs Check again, and the one that installs the backend again -->
+    <string name="settings_requirements">环境要求</string>
+    <string name="settings_reinstall">重新安装</string>
+
+    <!-- App section: the app's own switches -->
+    <string name="settings_section_app">应用</string>
+    <string name="settings_motion">界面动效</string>
+    <string name="settings_haptics">触感反馈</string>
+    <!-- The row and the sheet that pick the colour theme -->
+    <string name="settings_theme">主题</string>
+    <!-- Beside each theme in the sheet: a backlit panel with dark pixels, or dark glass with lit pixels -->
+    <string name="settings_theme_lit">正显</string>
+    <string name="settings_theme_negative">负显</string>
+
+    <!-- Credits section: the rows for the fonts' licence and the touchpad's gesture rules -->
+    <string name="settings_section_credits">致谢</string>
+    <string name="settings_fonts">字体</string>
+    <string name="settings_touchpad">触控板</string>
+
+    <!-- About section: the app's version, and where its source is -->
+    <string name="settings_section_about">关于</string>
+    <string name="settings_about_app">应用</string>
+    <string name="settings_source">源码</string>
+
+    <!-- Log: the backend's log; the lines themselves are the backend's and are not translated -->
+    <!-- The bottom keys: empty the log, and copy it whole -->
+    <string name="log_clear">清空</string>
+    <string name="log_copy">复制日志</string>
+    <!-- The label Android gives the copied log -->
+    <string name="log_clip">usb-arsenal 日志</string>
+
+    <!-- Setup's step dots in the top bar, as a screen reader says them; %1$s is the current step, %2$s how many there are -->
+    <string name="parts_step">第 %1$s 步，共 %2$s 步</string>
+    <!-- Storage: the eject key on a drive, as a screen reader says it, and the label over the file list -->
+    <string name="parts_eject">弹出</string>
+    <string name="parts_files">文件</string>
+    <!-- Storage: the LUN strip, as a screen reader says its cells; %1$s is the LUN's number -->
+    <string name="parts_lun">LUN %1$s</string>
+    <string name="parts_lun_add">添加 LUN</string>
+    <!-- Home's bottom bar: who holds the USB port, and the key that stops every function -->
+    <string name="parts_port_bound">已绑定</string>
+    <string name="parts_port_replugging">重连中</string>
+    <string name="parts_port_stopping">停止中</string>
+    <string name="parts_port_failed">失败</string>
+    <string name="parts_port_android">端口由 Android 管理</string>
+    <string name="parts_stop_all">全部停止</string>
+    <!-- Settings: the colour themes, named after the screens they copy; a name can stay as it is -->
+    <string name="parts_theme_amber">琥珀色</string>
+    <string name="parts_theme_orange">橙黄色</string>
+    <string name="parts_theme_pea">豌豆绿</string>
+    <string name="parts_theme_pocket">口袋机</string>
+    <string name="parts_theme_nokia">诺基亚</string>
+    <string name="parts_theme_paper">墨水屏</string>
+    <string name="parts_theme_night">暗琥珀</string>
+    <string name="parts_theme_phosphor">磷光绿</string>
+    <string name="parts_theme_matrix">数字雨</string>
+    <string name="parts_theme_vfd">荧光管</string>
+    <string name="parts_theme_plasma">等离子</string>
+</resources>
