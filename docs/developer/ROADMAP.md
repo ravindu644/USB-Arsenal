@@ -709,3 +709,12 @@ Tick a box only when the item is merged and verified as described in its phase.
   on Samsung's 6.1. The S908E (5.10.236) gadget objects build clean with `-Werror`; the 6.1 sets
   are apply-tested only. Stable 5.10.253, 5.15.203, 6.1.169 and 6.6.135 already carry the f_hid
   "move inits" fix, so `git am --skip` it there.
+- 2026-12-09: f_hid interval 0 did not restore the default. The patch wrote the shared endpoint
+  descriptors only for a nonzero interval, so the last value stuck: the app's 1000 us ran at
+  500 us after a 500 us run (Quacky's lab typed 982 keys/s in plain mode, past 1 ms's 500), and
+  the mouse, never given one, took the keyboard's last value. Seen on the a16xm (5.15) and the
+  S10 5G (4.14) by reading the host's `lsusb -v`. The five patches now write the descriptors on
+  every bind, `?: 4` at high and super speed and `?: 10` at full speed, as mainline's
+  ea34925f5b2e does; regenerated from each version's own preimage, the later f_hid patches still
+  apply, and `f_hid.o` builds with `-Werror` on 4.9 and 5.10. The backend no longer relies on it:
+  every start writes `4` where no interval was asked, the mouse included.

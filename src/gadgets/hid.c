@@ -15,6 +15,8 @@
 
 #define KBD UA_F_KBD
 #define MOUSE UA_F_MOUSE
+/* f_hid's own high and super speed bInterval, 1 ms, on every kernel it ships */
+#define HID_INTERVAL 4
 
 /* Standard boot keyboard: modifiers, reserved, 6 keycodes, 5 LED outputs.
  * 8-byte input report. */
@@ -106,12 +108,6 @@ static int setup_fn(struct ua_gadget *g, const struct hid_fn *f, int *created,
   char dir[PATH_MAX], ip[PATH_MAX];
   ua_gadget_func_dir(g, f->func, dir, sizeof(dir));
   snprintf(ip, sizeof(ip), "%s/interval", dir);
-  /* No interval asked is the kernel's default, and only a fresh function has
-   * it: one a crash left behind holds the last start's value, and no value
-   * written means "default" everywhere (0 is our patch's default, but
-   * mainline's own attribute takes it as bInterval 0, which hosts drop) */
-  if (!interval && access(ip, F_OK) == 0)
-    ua_gadget_remove(g, f->func);
   *created = access(dir, F_OK) != 0;
   if (ua_gadget_add(g, f->func, dir, sizeof(dir)) < 0)
     return -1;
@@ -127,16 +123,18 @@ static int setup_fn(struct ua_gadget *g, const struct hid_fn *f, int *created,
   }
   /* The interrupt endpoint's bInterval is set by the kernel's f_hid, not the
    * report descriptor. Stock f_hid hardcodes it (1 ms at high speed); our patch
-   * and mainline (6.x) add a writable "interval" attribute, so write it when
-   * one was asked and it is there, and fall back with a note when it is not */
-  if (!interval)
-    return 0;
+   * and mainline (6.x) add a writable "interval" attribute. Where it is there,
+   * every function gets a value on every start, the default included: the
+   * first patch kept the last bind's value in descriptors every f_hid shares,
+   * so writing nothing (or 0) gave the mouse and the "default" whatever ran
+   * before, and mainline takes 0 as a real bInterval 0, which hosts drop */
   if (access(ip, F_OK) != 0) {
-    ua_warn("This kernel has no f_hid 'interval' control; --interval needs the "
-            "USB Arsenal f_hid patch. Using the kernel default.");
+    if (interval)
+      ua_warn("This kernel has no f_hid 'interval' control; --interval needs "
+              "the USB Arsenal f_hid patch. Using the kernel default.");
   } else {
     char v[8];
-    int n = snprintf(v, sizeof(v), "%u", interval);
+    int n = snprintf(v, sizeof(v), "%u", interval ? interval : HID_INTERVAL);
     if (write_attr_buf(dir, "interval", v, (size_t)n) < 0) {
       ua_error("Cannot set the %s poll interval: %s", f->label,
                strerror(errno));
@@ -485,10 +483,9 @@ void ua_status_hid(const struct ua_gadget *g, int json) {
     if (find_node(g, fns[i].func, node, sizeof(node), 1) < 0)
       node[0] = '\0';
     if (json) {
-      /* The poll interval the function runs with: what the patched f_hid's
-       * attribute holds (0 for its default, 1 ms), or -1 where the kernel
-       * has no control for it (stock f_hid), so a client shows what the host
-       * gets */
+      /* The poll interval the function runs with: what f_hid's attribute
+       * holds, which every start writes, or -1 where the kernel has no
+       * control for it (stock f_hid), so a client shows what the host gets */
       char dir[PATH_MAX], p[PATH_MAX + 16], v[16] = "";
       long interval = -1;
       if (ua_gadget_func_dir(g, fns[i].func, dir, sizeof(dir)) == 0) {

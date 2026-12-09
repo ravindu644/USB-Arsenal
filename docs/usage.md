@@ -214,9 +214,11 @@ printf '\0\x0a\0\0\0' > /dev/hidg1         # mouse 10 px right
 `start` that asks for another interval fails, since the interval only changes with a restart:
 `hid apply` does that in one replug and leaves the other functions bound.
 
-Without `--interval` nothing is written to `interval`, and a function a crash left behind is made
-anew, so the kernel's own default applies. Writing `0` would not do: mainline's `interval` (6.x)
-takes it as a real bInterval of 0, which a host drops.
+Where the kernel has the `interval` attribute, every start writes it to both functions: the asked
+value to the keyboard, and `4` (1 ms at high speed, f_hid's own default) to the mouse and to a
+keyboard without `--interval`. Leaving it unwritten would not give the default: the first version
+of the f_hid patch kept the last value in descriptors every function shares, and mainline's
+`interval` (6.x) takes `0` as a real bInterval of 0, which a host drops.
 
 ### Who can type
 
@@ -309,7 +311,7 @@ The live gadget, every key always present:
 | `bound` | `1` while our gadget holds the controller, `0` when it is with its owner |
 | `speed` | what the host negotiated, the UDC's `current_speed` (`full-speed`, `high-speed`, `super-speed`, ...); empty while not bound. The text form adds it to the `Controller:` line |
 | `storage` | one object per LUN: `lun`, `file`, `mode` (`cdrom`, `dvd`, `disk`, `rw`), `access` (`ro`, `rw`); an ejected LUN has empty strings |
-| `hid` | one object per node: `function` (`keyboard`, `mouse`), `node` (`/dev/hidgN`, empty until it appears), `interval` (the poll interval exponent it runs with: `0` for the kernel's default, 1 ms; `-1` where the kernel has no control for it) |
+| `hid` | one object per node: `function` (`keyboard`, `mouse`), `node` (`/dev/hidgN`, empty until it appears), `interval` (the poll interval exponent it runs with, `4` (1 ms) by default; `-1` where the kernel has no control for it) |
 | `tether` | `null`, or `function` (`ncm`, `rndis`), `iface`, `running` (the network side is up), `address`, `ipv6`, `upstream`, `gateway` (`1` in gateway mode), `gateway_container`, `gateway_iface`, `gateway_waiting` (the container is not running yet), `tx_bytes` and `rx_bytes` (what the phone's end of the link has sent and received, `-1` when unread) |
 | `boot_id` | this boot's id, so a reader never takes a status from before a reboot as live |
 | `setup`, `running` | every key of the [setup](#setup), as set up and as the last successful start of each function used; `running` is empty for a function that is off |
