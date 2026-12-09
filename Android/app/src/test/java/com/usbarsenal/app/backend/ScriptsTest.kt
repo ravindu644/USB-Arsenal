@@ -15,22 +15,30 @@ class ScriptsTest {
     @Test
     fun dryRunNormal() {
         // No node is a dry run: no --hid, so quacky prints the transcript instead of typing
-        val c = quackyCommand(node = null, pace = 5, mode = 0, path = path)
+        val c = quackyCommand(node = null, pace = 5, mode = 0, layout = "US", path = path)
         assertEquals("$QUACKY -d 5 ${shellQuote(path)}", c.cmd)
         assertEquals("quacky -d 5 archinstall.qk", c.echo)
     }
 
     @Test
     fun realRunFast() {
-        val c = quackyCommand(node = "/dev/hidg1", pace = 0, mode = 1, path = path)
+        val c = quackyCommand(node = "/dev/hidg1", pace = 0, mode = 1, layout = "US", path = path)
         assertEquals("$QUACKY --hid ${shellQuote("/dev/hidg1")} -d 0 --fast ${shellQuote(path)}", c.cmd)
         assertEquals("quacky --hid /dev/hidg1 -d 0 --fast archinstall.qk", c.echo)
     }
 
     @Test
     fun ultra() {
-        val c = quackyCommand(node = "/dev/hidg1", pace = 5, mode = 2, path = path)
+        val c = quackyCommand(node = "/dev/hidg1", pace = 5, mode = 2, layout = "US", path = path)
         assertEquals("quacky --hid /dev/hidg1 -d 5 --ultra archinstall.qk", c.echo)
+    }
+
+    @Test
+    fun germanLayout() {
+        // US is quacky's default, so only another layout adds the flag
+        val c = quackyCommand(node = "/dev/hidg1", pace = 5, mode = 0, layout = "DE", path = path)
+        assertEquals("$QUACKY --hid ${shellQuote("/dev/hidg1")} -d 5 --layout DE ${shellQuote(path)}", c.cmd)
+        assertEquals("quacky --hid /dev/hidg1 -d 5 --layout DE archinstall.qk", c.echo)
     }
 
     @Test

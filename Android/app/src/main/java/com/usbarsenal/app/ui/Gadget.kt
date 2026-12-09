@@ -670,8 +670,9 @@ object HidSetup {
 
 /*
  * Quacky's app-side setup, in prefs so it outlives a launch: the run speed (0 Normal, 1 Fast, 2
- * Ultra) and the pace in ms, and the last .qk file edited with its content, so the editor opens
- * straight onto it with no flash while the folder is read. Unsaved edits ride rememberSaveable.
+ * Ultra), the pace in ms, the host's keyboard layout, and the last .qk file edited with its
+ * content, so the editor opens straight onto it with no flash while the folder is read. Unsaved
+ * edits ride rememberSaveable.
  */
 object QuackySetup {
     private var prefs: android.content.SharedPreferences? = null
@@ -679,12 +680,17 @@ object QuackySetup {
     // Each speed's default pace in ms when the box is left empty: Normal 5, Fast 0, Ultra 0
     private val DEFAULT_PACE = intArrayOf(5, 0, 0)
 
+    // quacky's --layout values, US (its default) first. The Options sheet shows them as segments,
+    // which hold four; a fifth wants the sheet's rows instead
+    val LAYOUTS = listOf("US", "DE")
+
     fun init(context: Context) {
         val p = context.getSharedPreferences("quacky", Context.MODE_PRIVATE)
         prefs = p
         mode = p.getInt("mode", 0).coerceIn(0, 2)
         // runCatching tolerates an older build's Int under this key; the next change rewrites it
         pace = runCatching { p.getString("pace", "") }.getOrNull() ?: ""
+        layout = p.getString("layout", null)?.takeIf { it in LAYOUTS } ?: LAYOUTS[0]
         file = p.getString("file", "") ?: ""
         text = p.getString("text", "") ?: ""
     }
@@ -696,6 +702,9 @@ object QuackySetup {
     // The pace the user typed, or empty to take the speed's default; the box shows this with the
     // default as its placeholder, and a run uses effectivePace
     var pace by mutableStateOf("")
+        private set
+
+    var layout by mutableStateOf(LAYOUTS[0])
         private set
 
     val defaultPace get() = DEFAULT_PACE[mode]
@@ -721,6 +730,11 @@ object QuackySetup {
     fun pace(next: String) {
         pace = next.filter(Char::isDigit).take(3)
         prefs?.edit { putString("pace", pace) }
+    }
+
+    fun layout(next: String) {
+        layout = next
+        prefs?.edit { putString("layout", layout) }
     }
 
     fun open(name: String, content: String) {

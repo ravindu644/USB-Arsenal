@@ -264,8 +264,8 @@
     <string name="quacky_stop">Stop</string>
     <!-- Run tab: the row that opens the Options sheet, and the sheet's title -->
     <string name="quacky_options">Options</string>
-    <!-- The Options row's value: %1$s is the typing speed in lowercase (normal, fast, ultra), %2$s the pause between keys in milliseconds -->
-    <string name="quacky_options_value">%1$s · %2$s ms</string>
+    <!-- The Options row's value: %1$s is the typing speed in lowercase (normal, fast, ultra), %2$s the pause between keys in milliseconds, %3$s the keyboard layout code (US, DE) -->
+    <string name="quacky_options_value">%1$s · %2$s ms · %3$s</string>
     <!-- Run tab: printed in the terminal when the quacky binary does not start -->
     <string name="quacky_cannot_start">Could not start quacky</string>
     <!-- Shown when a script cannot be opened; %1$s is its file name -->
@@ -288,6 +288,8 @@
     <!-- Milliseconds -->
     <string name="quacky_ms">ms</string>
     <string name="quacky_target">Target</string>
+    <!-- The Options sheet: the target computer's keyboard layout, picked from short codes (US, DE) -->
+    <string name="quacky_layout">Layout</string>
     <string name="quacky_no_keyboard">no keyboard</string>
     <!-- The New and Save as sheet: the script's name field, and the warning when a script already has that name -->
     <string name="quacky_name">Name</string>

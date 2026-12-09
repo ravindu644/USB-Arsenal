@@ -718,3 +718,8 @@ Tick a box only when the item is merged and verified as described in its phase.
   ea34925f5b2e does; regenerated from each version's own preimage, the later f_hid patches still
   apply, and `f_hid.o` builds with `-Werror` on 4.9 and 5.10. The backend no longer relies on it:
   every start writes `4` where no interval was asked, the mouse included.
+- 2026-12-09: Quacky's Options sheet picks the host's keyboard layout (`US` / `DE`), passed as
+  quacky's `--layout`, after PR #3 by Lycidias93. On the S10 the app's dry run echoes
+  `--layout DE`, the choice survives a restart, and Tab reaches both segments; quacky's own
+  reports differ as they should (`y` 0x1c on US, 0x1d on DE, `@` AltGr+Q on DE). The Keys tab's
+  layout, and PR #3's typing pace changes, are left for later.

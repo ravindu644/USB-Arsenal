@@ -178,7 +178,7 @@ fun QuackyScreen(back: () -> Unit) {
             running = true
             try {
                 if (dirty && !write()) return@launch
-                val c = quackyCommand(if (dry) null else node, QuackySetup.effectivePace, QuackySetup.mode, "$dir/$name")
+                val c = quackyCommand(if (dry) null else node, QuackySetup.effectivePace, QuackySetup.mode, QuackySetup.layout, "$dir/$name")
                 // The command after a root prompt, then an empty line quacky's output grows into
                 // character by character; flushed once a frame so Ultra's thousands a second never
                 // flood it
@@ -239,7 +239,7 @@ fun QuackyScreen(back: () -> Unit) {
                 PickRow(str(R.string.quacky_file), name.ifEmpty { str(R.string.quacky_new_script) } + if (dirty) " *" else "") { picking = true }
                 CodeEditor(text, { text = it }, Modifier.fill(min = 200.dp))
             } else {
-                PickRow(str(R.string.quacky_options), str(R.string.quacky_options_value, SPEEDS[QuackySetup.mode].lowercase(), QuackySetup.effectivePace)) { options = true }
+                PickRow(str(R.string.quacky_options), str(R.string.quacky_options_value, SPEEDS[QuackySetup.mode].lowercase(), QuackySetup.effectivePace, QuackySetup.layout)) { options = true }
                 Terminal(out, Modifier.fill(min = 200.dp))
             }
         }
@@ -325,6 +325,9 @@ fun QuackyScreen(back: () -> Unit) {
                     )
                     Text(str(R.string.quacky_ms), LcdType.data)
                 }
+            }
+            Field(str(R.string.quacky_layout)) {
+                Segs(QuackySetup.LAYOUTS, QuackySetup.LAYOUTS.indexOf(QuackySetup.layout), { QuackySetup.layout(QuackySetup.LAYOUTS[it]) })
             }
             Kv(str(R.string.quacky_target)) { Text(node ?: str(R.string.quacky_no_keyboard), LcdType.data) }
         }

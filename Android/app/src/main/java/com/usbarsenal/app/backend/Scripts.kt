@@ -26,16 +26,17 @@ suspend fun readScript(path: String): String? {
  * The quacky invocation: [cmd] is what really runs (the absolute binary and script path, the node
  * shell-quoted), [echo] is what the terminal shows (bare `quacky` and filename, the convention
  * usb-arsenal follows). A null [node] is a dry run: no --hid, so quacky writes its transcript to
- * stdout instead of typing. -d is always passed; [mode] 1 is --fast, 2 is --ultra.
+ * stdout instead of typing. -d is always passed; [mode] 1 is --fast, 2 is --ultra. [layout] is the
+ * host's keyboard layout; US, quacky's default, adds no flag.
  */
 data class QuackyCmd(val cmd: String, val echo: String)
 
-fun quackyCommand(node: String?, pace: Int, mode: Int, path: String): QuackyCmd {
+fun quackyCommand(node: String?, pace: Int, mode: Int, layout: String, path: String): QuackyCmd {
     val flag = when (mode) {
         1 -> " --fast"
         2 -> " --ultra"
         else -> ""
-    }
+    } + (if (layout == "US") "" else " --layout $layout")
     val name = path.substringAfterLast('/')
     return QuackyCmd(
         cmd = "$QUACKY${node?.let { " --hid ${shellQuote(it)}" } ?: ""} -d $pace$flag ${shellQuote(path)}",

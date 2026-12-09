@@ -639,8 +639,10 @@ cards: `Keyboard and mouse` (the nodes while HID runs, `a trackpad and keys` bef
 - **Quacky:** `Edit` and `Run` tabs. Edit is a line-numbered editor over the `.qk` scripts in
   `/sdcard/USB-Arsenal/Scripts`: a `File` row opens the scripts sheet (open one, or `New` names a
   fresh one), the name carries a `*` while the buffer is unsaved, and `Save` / `Save as` write it.
-  Run is a live terminal fed quacky's own output as it types: an `Options` row opens a sheet with
-  the speed (`Normal` / `Fast` / `Ultra`) and the pace in ms (Fast and Ultra drop it to 0), then
+  Run is a live terminal fed quacky's own output as it types: an `Options` row (`normal · 5 ms ·
+  DE`) opens a sheet with the speed (`Normal` / `Fast` / `Ultra`), the pace in ms (Fast and Ultra
+  drop it to 0) and the host's keyboard `Layout` as segments of quacky's codes (`US` / `DE`, US
+  first and the default; past four codes they become the sheet's rows), then
   `Dry run` and `Run`, which becomes `Stop` while it types. Editing and Dry run work offline; a
   real `Run` needs HID on, so its key waits for the keyboard node. New names first and writes on
   Save; Run and Dry run save first, then run the file.
@@ -981,7 +983,7 @@ A control exists only if the backend can do it. Check `src/` before adding one.
 | HID interval | `hid start --interval N`, period 2^(N-1)×125µs, set at start; without the f_hid patch (`check`'s `hid_interval` is 0) it is `1 ms, fixed by this kernel` and the steppers are dead |
 | Keys + mouse, the gamepad | app-side reports (8-byte keyboard, 5-byte mouse), each one write into `hid write NODE SIZE`, one per node, which never blocks on the node and keeps only the newest report while the host reads nothing; key reports are paced two poll periods apart. Speed, Natural scroll and every gesture are app-side too (`Touchpad.kt`, libinput's rules), applied to the reports before they are written; a pinch is Ctrl held on the keyboard node around wheel notches on the mouse node |
 | HID period text | `status --json`'s `speed` (`full-speed` is a USB 1.1 host) and `hid[].interval` |
-| Quacky | `quacky` run through `Root.stream`: `quacky [--hid <keyboard node>] -d <ms> [--fast\|--ultra] <script>`, no `--hid` being a dry run (the transcript to stdout), streamed live into the terminal; the `.qk` files in `/sdcard/USB-Arsenal/Scripts` listed, read and written through root (the app has no storage access), the editor's buffer saved before any run; the keyboard node from `status --json`'s `hid[]` |
+| Quacky | `quacky` run through `Root.stream`: `quacky [--hid <keyboard node>] -d <ms> [--fast\|--ultra] [--layout DE] <script>`, no `--hid` being a dry run (the transcript to stdout), streamed live into the terminal; the `.qk` files in `/sdcard/USB-Arsenal/Scripts` listed, read and written through root (the app has no storage access), the editor's buffer saved before any run; the keyboard node from `status --json`'s `hid[]` |
 | Identity | `identity show --json` (the profile in force, and `missing` for a link whose file is gone), `identity show --json FILE...` (the folder's profiles, read by the backend's own loader), `identity generate FILE --force` then the six keys written in (`product`, `manufacturer`, `serial`, `id_vendor`, `id_product`, `max_power`), an edit from the file as it is, through a rename, `identity set FILE`, `identity unset` for Built-in |
 | Log | `Logs/usb-arsenal.log`, which the backend writes for every run but the reads (`status`, `check`, `identity show`, `hid write`, `version`, `help`): the command line as a `$` line, then what it printed, tagged lines too, and the tether process's lines; read as a tail once a second while the screen is open, shown as `time: who [glyph]: message` (a command line without the command the process is named after) and without the tagged chatter (`[*] [DEBUG]`, `[+] [NET]`), which Copy logs still copies; the app's own faults (a timeout, a refused image) are written into the same file as `app` |
 | Function names in the bind screen | `mass_storage.ua`, `ncm.ua`, `hid.ua_kbd`, `hid.ua_mouse` |
