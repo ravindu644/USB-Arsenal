@@ -129,7 +129,7 @@ jobs:
         retention-days: 14
 
     # Every commit since the previous tag, as Droidspaces lists them: GitHub's
-    # own notes only list pull requests, and this repo has none. On a tag push
+    # own notes list only merged pull requests, so they are not added. On a tag push
     # HEAD is the tag, so the previous one is found from its parent; a manual
     # run for a tag not made yet ends at HEAD
     - name: Generate Changelog
@@ -156,6 +156,5 @@ jobs:
           dist/*.apk
           dist/SHA256SUMS
         body_path: dist/CHANGELOG.md
-        generate_release_notes: true
         draft: false
         prerelease: false
