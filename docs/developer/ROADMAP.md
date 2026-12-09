@@ -698,3 +698,14 @@ Tick a box only when the item is merged and verified as described in its phase.
   screen order (Quacky was missing), the new `recipes.md` holds the step-by-step projects
   (booting from an ISO, a whole install, a pen drive, Ventoy), `usage.md` is the command line
   reference with the JSON formats in one section, and every user page ends in Previous/Next.
+- 2026-12-09: Kernel patches for Samsung 5.10 (#12) and for 6.1 (#11). Samsung's 5.10 trees
+  dropped upstream's two CD-ROM fixes for their own `_SUPPORT_MAC_` READ TOC, so the DVD patch
+  missed its context. `5.10/samsung` re-applies the Mac and Windows fixes over it (the TOC code
+  then matches Samsung's own 6.1 tree byte for byte), rebases the DVD patch and adds the
+  android_usb share patch these `CONFIG_USB_CONFIGFS_UEVENT` trees also need. The MediaTek A075M
+  tree differs only in blank lines next to two hunks, so those hunks carry a shorter, symmetric
+  context (GNU patch anchors an asymmetric one at the file's start) and one set gives every tree
+  the file a set of its own would. `6.1` is the 5.15 set, and `6.1/samsung` rebases DVD and share
+  on Samsung's 6.1. The S908E (5.10.236) gadget objects build clean with `-Werror`; the 6.1 sets
+  are apply-tested only. Stable 5.10.253, 5.15.203, 6.1.169 and 6.6.135 already carry the f_hid
+  "move inits" fix, so `git am --skip` it there.
