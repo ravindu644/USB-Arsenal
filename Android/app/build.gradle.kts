@@ -27,6 +27,14 @@ val commits = runCatching {
     providers.exec { commandLine("git", "rev-list", "--count", "HEAD") }.standardOutput.asText.get().trim().toInt()
 }.getOrDefault(0)
 
+// Same string as GIT_REV in the Makefile, so the About row and the backend's
+// help name the same commit
+fun gitRev(dir: Any) = runCatching {
+    providers.exec { workingDir(dir); commandLine("git", "describe", "--always", "--dirty", "--exclude=*") }
+        .standardOutput.asText.get().trim().ifEmpty { null }
+}.getOrNull() ?: "unknown"
+val uaGitRev = gitRev(rootProject.file(".."))
+
 android {
     namespace = "com.usbarsenal.app"
     compileSdk = 37
@@ -38,6 +46,7 @@ android {
         versionName = uaVersion.joinToString(".")
         // ponytail: 10000 commits per release before the count spills into the next version's codes
         versionCode = (uaVersion[0] * 1000 + uaVersion[1] * 100 + uaVersion[2] * 10) * 10000 + commits
+        buildConfigField("String", "GIT_REV", "\"$uaGitRev\"")
     }
 
     // Droidspaces' key at the repo root, gitignored. Without it (a fork, or CI with no secrets) the
@@ -96,6 +105,8 @@ val buildBackend = tasks.register<Exec>("buildBackend") {
     inputs.dir(repo.dir("src"))
     inputs.dir(repo.dir("module"))
     inputs.file(repo.file("Makefile"))
+    // A commit or a stash changes no source, but the binary prints the commit
+    inputs.property("gitRev", uaGitRev)
     outputs.dir(repo.dir("output/module"))
 }
 
@@ -117,6 +128,7 @@ val buildQuacky = tasks.register<Exec>("buildQuacky") {
     inputs.dir(quacky.dir("src"))
     inputs.dir(quacky.dir("module"))
     inputs.file(quacky.file("Makefile"))
+    inputs.property("gitRev", gitRev(quacky.asFile))
     outputs.dir(quacky.dir("output/module"))
 }
 

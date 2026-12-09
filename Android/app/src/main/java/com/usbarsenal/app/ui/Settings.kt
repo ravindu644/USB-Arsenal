@@ -148,7 +148,9 @@ fun SettingsScreen(back: () -> Unit, openIdentity: () -> Unit, openFonts: () -> 
                 LinkRow(str(R.string.settings_touchpad), "libinput, MIT", { context.open(LIBINPUT) }, Modifier.opener("settings/libinput"))
 
                 Section(str(R.string.settings_section_about))
-                Kv(str(R.string.settings_about_app), fact = true) { Text(BuildConfig.VERSION_NAME, LcdType.data) }
+                Kv(str(R.string.settings_about_app), fact = true) {
+                    Text(str(R.string.settings_about_version, BuildConfig.VERSION_NAME, BuildConfig.GIT_REV), LcdType.data)
+                }
                 LinkRow(str(R.string.settings_source), SOURCE, { context.open("https://$SOURCE") })
             }
         }

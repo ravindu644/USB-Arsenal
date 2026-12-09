@@ -447,6 +447,7 @@
     <!-- About section: the app's version, and where its source is -->
     <string name="settings_section_about">About</string>
     <string name="settings_about_app">App</string>
+    <string name="settings_about_version" translatable="false">%1$s (%2$s)</string>
     <string name="settings_source">Source</string>
 
     <!-- Log: the backend's log; the lines themselves are the backend's and are not translated -->
