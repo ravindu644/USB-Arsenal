@@ -723,3 +723,13 @@ Tick a box only when the item is merged and verified as described in its phase.
   `--layout DE`, the choice survives a restart, and Tab reaches both segments; quacky's own
   reports differ as they should (`y` 0x1c on US, 0x1d on DE, `@` AltGr+Q on DE). The Keys tab's
   layout, and PR #3's typing pace changes, are left for later.
+- 2026-12-10: The DVD patch broke a GKI kernel's module ABI. Its `cd_as_dvd:1` sat in the middle
+  of `struct fsg_lun`'s flags, which moved every flag after it and changed the symbol CRC of 16
+  exported `fsg_lun_*`, `fsg_show_*` and `fsg_store_*` functions; the a166p's own vendor module
+  `usb_meta.ko` imports only `fsg_common_*` ones, which kept theirs, so the phone never showed it.
+  The eight GKI copies (5.10, 5.15, 6.1, 6.6, 6.12 and their variants) now put the flag after
+  `nofua`, inside `#ifndef __GENKSYMS__`: the a166p (5.15.167) built with it, plus Droidspaces,
+  Baseband Guard, ntsync, BBRv3 and the qdiscs, and kept all 18,959 CRCs. Each header hunk was
+  regenerated from its own preimage (mainline 5.15, 6.1 and 6.6 by blob hash, Android's 6.12);
+  the 5.15 and Samsung 5.10 patches apply whole to the a166p and S908E trees. The 4.x copies keep
+  the flag where it was: those kernels have no module ABI to keep.

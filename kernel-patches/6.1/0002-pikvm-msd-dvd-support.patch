@@ -3,12 +3,13 @@ From: Maxim Devaev <mdevaev@gmail.com>
 Date: Sat, 1 Nov 2025 16:16:19 +0200
 Subject: [PATCH 2/5] pikvm: msd: dvd support
 
+[ravindu644: cd_as_dvd goes after nofua and is hidden from genksyms, so the bits of struct fsg_lun stay put and a GKI kernel keeps its symbol CRCs]
 Signed-off-by: ravindu644 <droidcasts@protonmail.com>
 ---
  drivers/usb/gadget/function/f_mass_storage.c | 376 ++++++++++++++++++-
  drivers/usb/gadget/function/storage_common.c |  15 +-
- drivers/usb/gadget/function/storage_common.h |  14 +
- 3 files changed, 388 insertions(+), 17 deletions(-)
+ drivers/usb/gadget/function/storage_common.h |  16 +
+ 3 files changed, 390 insertions(+), 17 deletions(-)
 
 diff --git a/drivers/usb/gadget/function/f_mass_storage.c b/drivers/usb/gadget/function/f_mass_storage.c
 index e364b7b..e7705ea 100644
@@ -487,7 +488,7 @@ index 208c6a9..5ccf129 100644
  	curlun->blkbits = blkbits;
  	curlun->ro = ro;
 diff --git a/drivers/usb/gadget/function/storage_common.h b/drivers/usb/gadget/function/storage_common.h
-index 0a544a8..76bf8b5 100644
+index 0a544a8..b60b321 100644
 --- a/drivers/usb/gadget/function/storage_common.h
 +++ b/drivers/usb/gadget/function/storage_common.h
 @@ -85,6 +85,19 @@ do {									\
@@ -510,14 +511,16 @@ index 0a544a8..76bf8b5 100644
  #define SK(x)		((u8) ((x) >> 16))	/* Sense Key byte, etc. */
  #define ASC(x)		((u8) ((x) >> 8))
  #define ASCQ(x)		((u8) (x))
-@@ -104,6 +117,7 @@ struct fsg_lun {
- 	unsigned int	ro:1;
- 	unsigned int	removable:1;
- 	unsigned int	cdrom:1;
-+	unsigned int	cd_as_dvd:1; /* Handle big CD as DVD if cdrom == 1 */
- 	unsigned int	prevent_medium_removal:1;
+@@ -108,6 +121,9 @@ struct fsg_lun {
  	unsigned int	registered:1;
  	unsigned int	info_valid:1;
+ 	unsigned int	nofua:1;
++#ifndef __GENKSYMS__
++	unsigned int	cd_as_dvd:1; /* Handle big CD as DVD if cdrom == 1 */
++#endif
+ 
+ 	u32		sense_data;
+ 	u32		sense_data_info;
 -- 
 2.56.1
 
