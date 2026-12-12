@@ -5,6 +5,11 @@
         <item quantity="one">%1$d up</item>
         <item quantity="other">%1$d up</item>
     </plurals>
+    <!-- Home's hero: how many functions are picked to start, while Android holds the port -->
+    <plurals name="home_set">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d set</item>
+    </plurals>
     <!-- Storage's row: on with no image in any drive -->
     <plurals name="gadget_row_empty_drives">
         <item quantity="one">%1$d empty drive</item>

@@ -55,7 +55,10 @@ Tick a box only when the item is merged and verified as described in its phase.
 - [x] `start FUNCTION...`: every function named, from its setup, in one bind (each split into
       prep, stage and serve); `tests/dummy_hcd.sh` checks one enumeration and nothing linked
       on a setup that cannot start (passes on Fedora, kernel 7.3)
-- [ ] Hardware: `start storage tether hid` on the a166p, the PC boots Alpine from the drive
+- [x] Hardware: `start storage tether hid` on the a166p: one enumeration on the host (a Fedora
+      PC: devnum 5 to 6, the drive, NCM and HID together), `stop` gives `mtp,adb` back. From the
+      app: three picks, one Start, one Replugging, Bound
+- [ ] Hardware: a PC booted from the drive stays up through `start` and a tether apply
 
 ## Phase 1. `storage`
 - [x] `start IMAGE` with `--mode auto|cdrom|disk|rw` and `--lun N`
@@ -167,8 +170,9 @@ Tick a box only when the item is merged and verified as described in its phase.
       only the address it added; a function the kernel lacks is refused before anything goes.
       `tests/dummy_hcd.sh` counts the replugs by devnum (passes on Fedora, kernel 7.3, which
       has no RNDIS, so the refusal path ran)
-- [ ] Hardware: Alpine booted from the drive stays up while tethering's network side is
-      turned on and off (a166p)
+- [x] Hardware (a166p): DHCP and NAT on and off by `tether apply`, from the command line and the
+      app's Not applied sheet, with the host's devnum and drive unchanged; the link down while
+      nothing is served
 
 ## Phase 5. Daemon, containers, gateway (see [containers.md](../containers.md))
 - [x] Workspace `/data/local/USB-Arsenal` / `/var/lib/USB-Arsenal`, laid out like
@@ -757,3 +761,7 @@ Tick a box only when the item is merged and verified as described in its phase.
   served. DHCP and NAT on or off restart the daemon on the same link, taken down while
   nothing is served, and `net_down` now removes the IPv4 address it added and flushes IPv6.
   The app's side is being designed first.
+- 2026-12-12: The app picks, then starts once. With the port Android's, Home's switches pick and the
+  bar's Start runs `start <picks>`; bound, a Tether or HID flip with a drive served asks first. A
+  tether apply that keeps the link shows Applying only once it has run 400ms, then for 1s at least:
+  on the a166p it ends in about 30ms, and an Applying drawn for three frames read as a flash.

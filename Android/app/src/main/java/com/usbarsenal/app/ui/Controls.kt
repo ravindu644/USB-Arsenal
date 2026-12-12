@@ -249,7 +249,8 @@ fun LunStrip(count: Int, selected: Int, onSelect: (Int) -> Unit, onAdd: () -> Un
  * switch; then it shows what is really on, so a failure snaps it back under the error shake.
  */
 @Composable
-fun Dip(on: Boolean, onToggle: (Boolean) -> Unit, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, held: Boolean = false) {
+// [asks]: a sheet confirms the flip first, so the knob stays until [on] really changes
+fun Dip(on: Boolean, onToggle: (Boolean) -> Unit, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, held: Boolean = false, asks: Boolean = false) {
     val interaction = remember { MutableInteractionSource() }
     val haptics = LocalHaptics.current
     val ink = LocalLcd.current.ink
@@ -263,8 +264,12 @@ fun Dip(on: Boolean, onToggle: (Boolean) -> Unit, label: String, modifier: Modif
             .heightIn(min = Lcd.touch)
             .lcdClickable(interaction, outline = true, role = Role.Switch, enabled = enabled) {
                 if (held) return@lcdClickable
-                flipped = !on
-                haptics.toggle(!on)
+                if (asks) {
+                    haptics.keyPress()
+                } else {
+                    flipped = !on
+                    haptics.toggle(!on)
+                }
                 onToggle(!on)
             }
             .semantics {
@@ -439,6 +444,8 @@ fun FunctionRow(
     available: Boolean = true,
     // false holds the switch where it is (a command running, the backend needing attention)
     enabled: Boolean = available,
+    // a flip is asked about first, so the switch moves only once it is confirmed
+    asks: Boolean = false,
 ) {
     val open = remember { MutableInteractionSource() }
     val focused by open.collectIsFocusedAsState()
@@ -466,7 +473,7 @@ fun FunctionRow(
                 Marquee(line1, LcdType.data, Modifier.fillMaxWidth())
                 Marquee(line2, LcdType.data, Modifier.fillMaxWidth())
             }
-            Dip(on, onToggle, label, enabled = available, held = !enabled)
+            Dip(on, onToggle, label, enabled = available, held = !enabled, asks = asks)
         }
     }
     Box(modifier) { Inverted(focused || pressed, body) }
@@ -740,11 +747,16 @@ sealed interface Port {
 
     data class Stopping(val command: String) : Port
 
+    // A command that changes the gadget without a replug: the host keeps every function
+    data class Applying(val command: String) : Port
+
     data class Android(val detail: String = "") : Port
 }
 
 // What the bar's row says for a while after a command fails; the fault itself is the fault line
 private data object Failed
+
+private val Port.busy get() = this is Port.Replugging || this is Port.Stopping || this is Port.Applying
 
 /*
  * .strip: Home's bottom bar, flush to the screen edges under a 2dp rule, its ground reaching
@@ -756,7 +768,9 @@ private data object Failed
  * while the row says Failed, for 2.4s or until the next command starts.
  */
 @Composable
-fun BottomBar(port: Port, onStopAll: () -> Unit, modifier: Modifier, binds: Int, failed: Int) {
+// [onStart]: what the key starts while Android holds the port, null with nothing picked;
+// [working]: a command runs, which holds Stop all even where the bar still says Bound
+fun BottomBar(port: Port, onStopAll: () -> Unit, onStart: (() -> Unit)?, modifier: Modifier, binds: Int, failed: Int, working: Boolean = false) {
     // A failure from before the bar was drawn (Home opened again) is not played
     var seenFails by remember { mutableIntStateOf(failed) }
     var bonking by remember { mutableStateOf(false) }
@@ -767,7 +781,7 @@ fun BottomBar(port: Port, onStopAll: () -> Unit, modifier: Modifier, binds: Int,
         delay(BONK_MS)
         bonking = false
     }
-    val busy = port is Port.Replugging || port is Port.Stopping
+    val busy = port.busy
     // The next command ends the failure, so a short one never brings Failed back after it
     LaunchedEffect(busy) { if (busy) bonking = false }
     val failing = bonking && !busy
@@ -790,6 +804,7 @@ fun BottomBar(port: Port, onStopAll: () -> Unit, modifier: Modifier, binds: Int,
                     is Port.Bound -> str(R.string.parts_port_bound) to shown.udc
                     is Port.Replugging -> str(R.string.parts_port_replugging) to shown.command
                     is Port.Stopping -> str(R.string.parts_port_stopping) to shown.command
+                    is Port.Applying -> str(R.string.parts_port_applying) to shown.command
                     Failed -> str(R.string.parts_port_failed) to ""
                     is Port.Android -> str(R.string.parts_port_android) to shown.detail
                     else -> str(R.string.parts_port_android) to ""
@@ -800,12 +815,17 @@ fun BottomBar(port: Port, onStopAll: () -> Unit, modifier: Modifier, binds: Int,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Lcd.lines)) {
-                        Text(word, LcdType.labelStrong, cursor = shown is Port.Replugging || shown is Port.Stopping)
+                        Text(word, LcdType.labelStrong, cursor = shown is Port.Replugging || shown is Port.Stopping || shown is Port.Applying)
                         // Always there, empty with Android, so the row never changes height
                         Marquee(detail, LcdType.data, Modifier.fillMaxWidth())
                     }
-                    // Live whenever the gadget really is bound, Failed showing or not
-                    Key(str(R.string.parts_stop_all), Modifier.widthIn(min = 140.dp), enabled = port is Port.Bound, haptic = { gestureEnd() }, onClick = onStopAll)
+                    // With Android: Start, live once something is picked. Otherwise Stop all, live
+                    // whenever the gadget really is bound, Failed showing or not
+                    if (port is Port.Android) {
+                        Key(str(R.string.parts_start), Modifier.widthIn(min = 140.dp), enabled = onStart != null, primary = true, onClick = { onStart?.invoke() })
+                    } else {
+                        Key(str(R.string.parts_stop_all), Modifier.widthIn(min = 140.dp), enabled = port is Port.Bound && !working, haptic = { gestureEnd() }, onClick = onStopAll)
+                    }
                 }
             }
         }
@@ -906,6 +926,16 @@ private fun PinStage(port: Port, bonking: Boolean, binds: Int) {
                     popOut()
                     walk(dock)
                     bob(8.dp)
+                }
+                // Nothing replugs: he stays in the port and nods, a dot a step
+                port is Port.Applying -> {
+                    if (!plugged) {
+                        dozing = false
+                        x = dock
+                        lift = 0.dp
+                        plugged = true
+                    }
+                    bob((-2).dp)
                 }
                 port is Port.Stopping -> if (plugged) bob((-4).dp) else {
                     walk(dock)

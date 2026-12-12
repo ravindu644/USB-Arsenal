@@ -417,9 +417,18 @@ Storage, Tether and HID work one way.
 - **A function's screen only configures.** It edits the setup the backend keeps (`setup.conf`:
   picks per LUN with their modes, every `tether start` option, the HID interval), which the
   command line shares. It never touches the port and has no switch.
-- **Home's row** opens that screen (`STORAGE >`), and its DIP is the only switch. It runs a bare
-  `<function> start`, which starts the whole setup in one command, so every LUN comes up in one
-  replug.
+- **Home's row** opens that screen (`STORAGE >`), and its DIP is the only switch. While Android
+  holds the port, a flip only picks the function: its switch shows on, its lines say its setup
+  and `not started`, the hero counts them (`2 SET`), and the bar's `START` runs one
+  `start <the picks>`, so every function comes up in one bind. A function added to a bound
+  gadget unplugs the whole device from the host, a drive it booted from with it, so the user
+  picks first and starts once. Bound, a flip starts or stops its function at once, with the
+  setup, as a bare `<function> start`.
+- **A flip that would take the host's drives away asks first.** Bound with a drive served, a
+  Tether or HID flip replugs the device, so a sheet titled `Add Tether` or `Stop HID` says so
+  (`This replugs the phone. The host loses every drive for a moment, and a system it booted from
+  one stops.`), with `Cancel` and `Add` or `Stop`. The knob stays where it is until the sheet is
+  answered. Storage's own flip never asks: its drives going is what it does.
 - **A change while the function runs** waits until Back. Back then asks, in a sheet, `Not
   applied`, with one line saying what applying does to the host. `Discard` puts the setup back
   as the function started; `Apply` applies it, and Home's bar shows it replugging. Either way
@@ -429,8 +438,12 @@ Storage, Tether and HID work one way.
   by LUN, so the host keeps every drive it can: a LUN no longer picked is ejected in place, a
   changed image on a live LUN swaps in place when the type stays the same, a LUN already serving
   its pick is left alone. A new LUN, a new type, or a drive the host holds locked replugs, and
-  with it every drive and function. Tether and HID swap their function in one replug of the whole
-  gadget, so every drive and function reconnects with it. Whether a change waits (`pending`) is the backend's too, from its two
+  with it every drive and function. HID swaps its function in one replug of the whole
+  gadget, so every drive and function reconnects with it. Tether replugs only when the host must
+  see the device again to take a new lease (NCM against RNDIS, or a new address, DNS or gateway
+  while it is served; `status --json`'s `replug.tether`); turning DHCP and NAT on or off or a new
+  upstream restarts its network on the same link, the bar says `APPLYING`, and the sheet's line
+  says every drive stays. Whether a change waits (`pending`) is the backend's too, from its two
   files, whoever started the function; a function started from the command line asks the same.
   The chain, the counters and a drive's LED keep showing what runs; the LUN strip shows the
   setup and what runs.
@@ -447,15 +460,17 @@ read `starting` or `stopping` and the command.
 On or off for one function, 68×32 inside a 44px hit area. Knob right with `1` printed is on;
 knob left with `O` is off, both in VT323 like a status line. The knob is 30×36: it runs over
 the track's edge on its side and stands a dot past it above and below, so where it sits reads
-at a glance. Flipping it runs `<function> start` with the screen's setup, or `stop`, at
-once. It lives on Home's rows, and as a setting inside a screen (`Gateway`, `DHCP and NAT`).
+at a glance. On Home, while Android holds the port, flipping it picks the function for
+`START` (it shows on; the row says `not started`); bound, it runs `<function> start` with the
+screen's setup, or `stop`, at once. It lives on Home's rows, and as a setting inside a screen (`Gateway`, `DHCP and NAT`).
 It has two dead looks. `disabled` (a `.d50` track, no knob, skipped by focus) is only for what
 the phone lacks: a function the kernel did not build, Droidspaces not installed, no NAT. `held`
 (`.dip.held`) keeps the knob where it is and dashes the track's border, as a disabled key's: it
 keeps focus but takes no flip, for a command running, a value not read yet, a backend that needs
 fixing, or storage with nothing picked. The knob moves on the tap, with its haptic, and the
 switch is held while the command runs; it stays if the command succeeds, and a failure puts the
-knob back under the error shake.
+knob back under the error shake. A flip a sheet asks about first (Functions, above) moves
+nothing on the tap: the knob moves when the sheet's key runs the command.
 
 ### Key (`.key`, `.key.pri`)
 The only button. Plain keys are amber; the primary action of a screen (`Create`, `Save`,
@@ -481,14 +496,24 @@ its value. It lives on Keys + mouse (`Speed`).
 ### Bottom bar (`.strip`)
 Home only, flush to the screen edges, divided from the content by a 2px rule. One height in
 every state, so nothing above it moves: a 72px stage, then a row with the state, one detail
-line and a 140px `STOP ALL`, dashed (disabled) whenever there is nothing to stop. On the stage
+line and a 140px key: `START` while Android holds the port, dashed until something is picked,
+so a screen with everything off offers nothing to start; `STOP ALL` otherwise, dashed (disabled)
+whenever there is nothing to stop. On the stage
 the host's port hangs from the top, a dotted floor runs along the bottom, and Pin acts out
 what the port is really doing:
-- **Port with Android:** Pin dozes at home on the left, a `z` rising. No detail line.
+- **Port with Android:** Pin dozes at home on the left, a `z` rising. No detail line. `START`
+  runs every pick in one command; the bar goes `REPLUGGING`, the picked rows `starting`.
 - **Replugging:** inverted, `REPLUGGING` with the cursor and the command. Pin walks to the port,
   hopping, and hops under it until the command ends; from bound he pops out first.
 - **Bound:** `BOUND`, the UDC name (`a600000.dwc3`), `STOP ALL` live. Pin is plugged in the
   moment the gadget is bound, wherever he had got to, `^ ^` eyes, sparks now and then.
+- **Applying:** inverted, `APPLYING` with the cursor and the command, for a change the backend
+  makes without a replug (`tether apply` with `replug.tether` 0). Pin stays plugged in and nods,
+  so the bar never shows the port leaving when it does not. `STOP ALL` is held. Such an apply often
+  ends within a frame or two, so the state shows only once the command has run 10 frames (400ms),
+  and then stays at least 25 (1s). One that ends sooner shows nothing: the bar stays `BOUND` and
+  Pin never leaves the port, which is what happened; the Tether row's new lines say the rest. Never
+  hold a state past its command otherwise, and never delay a command to show one.
 - **Stopping:** inverted, `STOPPING` with the cursor and the command. Pin tugs at the plug; when
   the port is Android's again he pops out and walks home.
 - **Failed:** after a command fails, for 2.4s or until the next command starts: `FAILED` (the
@@ -769,7 +794,7 @@ Interaction motion:
 | Error shake | 3 | 2px left, 2px right, home. Paired with the `Reject` haptic |
 | Number change | 1 | Digits flip to the new value. No counting up |
 | Bottom bar state | 2 | The row's state, detail and key cut over in two bands. The stage never cuts, so Pin's moves run on |
-| Pin in the bottom bar | 4 per step | Pin walks 20px a step with a 6px hop on every other one, plugs in or pops out in one frame, hops 8px or tugs 4px every 5 frames, and runs into the port's edge in three cuts. With reduced motion he is put where each state leaves him |
+| Pin in the bottom bar | 4 per step | Pin walks 20px a step with a 6px hop on every other one, plugs in or pops out in one frame, hops 8px, tugs 4px or nods 2px (applying) every 5 frames, and runs into the port's edge in three cuts. With reduced motion he is put where each state leaves him |
 | Sheet | 4 | Rises from the bottom; its scrim appears on the first frame. Back plays it in reverse |
 | Fault line | 1 | Appears with the error shake |
 | Tray | 6 (3 steps) | The drive tray slides out over the body on eject, and back in when a file is loaded, in 3 steps of 2 frames |
@@ -824,7 +849,7 @@ the rich ones go through the tiers below.
 | Event | Effect |
 | --- | --- |
 | Key press | `VirtualKey` |
-| DIP switch on / off | `ToggleOn` / `ToggleOff` |
+| DIP switch on / off | `ToggleOn` / `ToggleOff`; a flip a sheet asks about first is a key press, `VirtualKey` |
 | Segment change, LUN switch, slider step, D-pad or keyboard focus move | `SegmentTick` |
 | Trackpad drag | `SegmentFrequentTick`, at most one per 8px of travel |
 | Trackpad tap, a gesture's click | `VirtualKey` |
@@ -969,7 +994,9 @@ A control exists only if the backend can do it. Check `src/` before adding one.
 
 | UI | Backend |
 | --- | --- |
-| Function DIP switches | `storage` / `tether` / `hid` `start` and `stop` |
+| Function DIP switches | `storage` / `tether` / `hid` `start` and `stop`, bound; with Android they pick, app-side (`Gadget.picked`, held for as long as the app runs, never a setup) |
+| Start | `usb-arsenal start <the picks>`, every one in one bind |
+| Replug sheet, Applying | `status --json`'s `storage[].file` (a drive served) and `replug.tether` |
 | Stop all | `usb-arsenal stop` |
 | Eject | `storage eject` |
 | Mode segments | `storage start --mode auto\|cdrom\|dvd\|disk\|rw` |

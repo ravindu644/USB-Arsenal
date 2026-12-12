@@ -35,13 +35,22 @@ The first launch walks you through four steps:
   <img src="resources/readme/01-home.png" width="30%">
 </p>
 
-One row for each function: **Storage**, **Tether** and **HID**. Tap a row to open its screen;
-flip its switch to start or stop it with what that screen has set up. Each function runs on its
-own, so you can turn one off and leave the others running.
+One row for each function: **Storage**, **Tether** and **HID**. Tap a row to open its screen.
+
+While the port is with Android, the switches pick what to start: flip on everything the
+computer will need, then press **Start** in the bottom bar. They all start together, so the
+computer sees the phone plug in once. The rows you picked say **not started** until then.
+
+Once the computer sees USB Arsenal, a switch starts or stops its function straight away, with
+what that screen has set up. Adding or removing one makes the computer see the phone unplug and
+plug back in, every drive with it. So while a drive is in use, the app asks first: a computer
+running a system from that drive would crash. Pick everything before you press Start, and
+you will not need to.
 
 The bar at the bottom says who holds the USB port: **Port with Android** (normal phone USB,
-with ADB and file transfer), or **Bound** while the computer sees USB Arsenal. **Stop all**
-turns everything off and gives the port back to Android. It is always safe to press.
+with ADB and file transfer), **Bound** while the computer sees USB Arsenal, or **Applying**
+while a change is made without unplugging anything. **Stop all** turns everything off and gives
+the port back to Android. It is always safe to press.
 
 ## Storage
 
@@ -98,6 +107,11 @@ Under **Configure**:
 - **Gateway**: with [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) installed, hands
   the link to one of its running containers, such as OpenWrt, which then acts as the computer's
   router. Pick the **Container** and the interface name inside it.
+
+Changed while tethering runs, Back asks you to **Apply**. Turning **DHCP and NAT** on or off, or
+another **Upstream**, applies on the same link: every drive stays. NCM against RNDIS, or a new
+address, DNS or gateway while the computer is online, reconnects the phone, every drive with
+it, so the computer asks for a new address.
 
 [Tethering](tethering.md) explains both modes and what to do on the computer.
 

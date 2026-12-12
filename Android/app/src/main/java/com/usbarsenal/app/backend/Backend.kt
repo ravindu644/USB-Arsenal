@@ -282,6 +282,9 @@ data class GadgetStatus(
     val setup: Map<String, String> = emptyMap(),
     val running: Map<String, String> = emptyMap(),
     val pending: Map<String, Boolean> = emptyMap(),
+    // Whether applying a function's pending setup replugs the device: tether only, the one
+    // where it depends on what changed
+    val replug: Map<String, Boolean> = emptyMap(),
     // The bus speed the host gave the gadget (full-speed, high-speed, super-speed); empty unbound
     val speed: String = "",
     val raw: String = "",
@@ -334,6 +337,7 @@ fun parseStatus(json: String): GadgetStatus = with(JSONObject(json)) {
         setup = optJSONObject("setup")?.strings().orEmpty(),
         running = optJSONObject("running")?.strings().orEmpty(),
         pending = optJSONObject("pending")?.let { o -> o.keys().asSequence().associateWith { o.getInt(it) == 1 } }.orEmpty(),
+        replug = optJSONObject("replug")?.let { o -> o.keys().asSequence().associateWith { o.getInt(it) == 1 } }.orEmpty(),
         speed = optString("speed"),
         raw = json,
     )

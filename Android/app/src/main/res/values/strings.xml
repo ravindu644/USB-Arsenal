@@ -25,6 +25,12 @@
 
     <!-- The hero over the function rows -->
     <string name="home_idle">idle</string>
+    <!-- Bound, with a drive served: a tether or HID flip replugs, so a sheet asks. %1$s is the function -->
+    <string name="home_replug_add_title">Add %1$s</string>
+    <string name="home_replug_stop_title">Stop %1$s</string>
+    <string name="home_replug_note">This replugs the phone. The host loses every drive for a moment, and a system it booted from one stops.</string>
+    <string name="home_replug_add">Add</string>
+    <string name="home_replug_stop">Stop</string>
     <!-- The bottom bar once usb-arsenal has not answered three reads in a row -->
     <string name="home_no_answer">no answer from usb-arsenal</string>
     <!-- The attention key: what is wrong with the backend, then its fix -->
@@ -57,6 +63,12 @@
     <string name="gadget_says_hid_start">starting HID</string>
     <string name="gadget_says_hid_apply">applying HID</string>
     <string name="gadget_says_hid_stop">stopping HID</string>
+    <!-- One start for several functions; %1$s is their names as a list, "storage, tether and HID" -->
+    <string name="gadget_says_start">starting %1$s</string>
+    <!-- A function's name inside that sentence -->
+    <string name="gadget_says_name_storage">storage</string>
+    <string name="gadget_says_name_tether">tether</string>
+    <string name="gadget_says_name_hid">HID</string>
 
     <!-- Faults under a row or over the bottom bar; the screen puts a [-] mark before each -->
     <!-- %1$s is the exit code. "setup set" is the command and stays as it is -->
@@ -69,6 +81,7 @@
     <string name="gadget_not_applied">Not applied</string>
     <string name="gadget_apply_note_storage">The host still sees the drives as they were. Apply loads your changes, and may reconnect every drive; Discard puts your picks back.</string>
     <string name="gadget_apply_note_tether">Tether still runs as it was. Apply reconnects the gadget, every drive and function with it, for a moment; Discard puts your settings back.</string>
+    <string name="gadget_apply_note_tether_link">Tether still runs as it was. Apply restarts its network on the same link, and every drive stays; Discard puts your settings back.</string>
     <string name="gadget_apply_note_hid">HID still runs as it was. Apply reconnects the gadget, every drive and function with it, for a moment.</string>
 
     <!-- Home's row, first line, when the kernel lacks the function; the second line is the
@@ -99,6 +112,8 @@
     <!-- HID's row while off, over two lines -->
     <string name="gadget_row_hid_off_1">a keyboard and a mouse</string>
     <string name="gadget_row_hid_off_2">for the host</string>
+    <!-- A row picked while Android holds the port: Start has not run yet -->
+    <string name="gadget_row_not_started">not started</string>
 
     <!-- What the Root step shows after "$ su", as a shell would print it; su is the command -->
     <string name="gadget_su_none">(no su)</string>
@@ -469,9 +484,13 @@
     <string name="parts_port_bound">Bound</string>
     <string name="parts_port_replugging">Replugging</string>
     <string name="parts_port_stopping">Stopping</string>
+    <!-- A change that keeps the host's link: no replug -->
+    <string name="parts_port_applying">Applying</string>
     <string name="parts_port_failed">Failed</string>
     <string name="parts_port_android">Port with Android</string>
     <string name="parts_stop_all">Stop all</string>
+    <!-- Starts every function picked on Home, in one go -->
+    <string name="parts_start">Start</string>
     <!-- Settings: the colour themes, named after the screens they copy; a name can stay as it is -->
     <string name="parts_theme_amber">Amber</string>
     <string name="parts_theme_orange">Orange</string>
