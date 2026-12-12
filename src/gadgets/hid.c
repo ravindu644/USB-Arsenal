@@ -380,6 +380,38 @@ static gid_t parse_group(const char *s, int *ok) {
   return gr ? gr->gr_gid : 0;
 }
 
+static int hid_runs(const struct ua_gadget *g) {
+  return ua_gadget_has(g, KBD) && ua_gadget_has(g, MOUSE) && ua_gadget_live(g);
+}
+
+/* Take out the functions a stage made; ones that were there stay */
+static void unstage_fns(struct ua_gadget *g, const int created[2]) {
+  for (size_t i = 0; i < 2; i++)
+    if (created[i])
+      ua_gadget_remove(g, fns[i].func);
+}
+
+/* Between begin and commit: both functions, configured. The interval is
+ * about typing speed, so it rides on the keyboard only. A failure takes out
+ * what this call made. */
+static int stage_fns(struct ua_gadget *g, unsigned interval, int created[2]) {
+  created[0] = created[1] = 0;
+  for (size_t i = 0; i < 2; i++)
+    if (setup_fn(g, &fns[i], &created[i], i == 0 ? interval : 0) < 0) {
+      unstage_fns(g, created);
+      return -1;
+    }
+  return 0;
+}
+
+/* After the bind: the nodes, with their access, and the record */
+static int serve_fns(const struct ua_gadget *g) {
+  if (apply_perm(g, 1) < 0)
+    return -1;
+  ua_running_take(UA_FN_HID, 0);
+  return 0;
+}
+
 static int do_start(mode_t perm, gid_t gid, int perm_given, unsigned interval) {
   struct ua_gadget g;
   if (ua_gadget_open(&g) < 0 || ua_check_requirements(&g, UA_NEED_HID) < 0)
@@ -388,21 +420,14 @@ static int do_start(mode_t perm, gid_t gid, int perm_given, unsigned interval) {
   /* Saved before commit, which re-applies it after the bind */
   if (perm_given)
     save_perm(perm, gid);
-  if (!(ua_gadget_has(&g, KBD) && ua_gadget_has(&g, MOUSE) &&
-        ua_gadget_live(&g))) {
-    int created[2] = {0, 0};
+  if (!hid_runs(&g)) {
+    int created[2];
     if (ua_gadget_begin(&g) < 0)
       return UA_EXIT_FAIL;
-    /* The interval is about typing speed, so it rides on the keyboard only. */
-    for (size_t i = 0; i < 2; i++)
-      if (setup_fn(&g, &fns[i], &created[i], i == 0 ? interval : 0) < 0) {
-        /* Undo only what this call made */
-        for (size_t j = 0; j <= i; j++)
-          if (created[j])
-            ua_gadget_remove(&g, fns[j].func);
-        ua_gadget_commit(&g);
-        return UA_EXIT_FAIL;
-      }
+    if (stage_fns(&g, interval, created) < 0) {
+      ua_gadget_commit(&g);
+      return UA_EXIT_FAIL;
+    }
     if (ua_gadget_commit(&g) < 0)
       return UA_EXIT_FAIL;
   } else if (interval) {
@@ -419,11 +444,33 @@ static int do_start(mode_t perm, gid_t gid, int perm_given, unsigned interval) {
       return UA_EXIT_FAIL;
     }
   }
-  if (apply_perm(&g, 1) < 0)
-    return UA_EXIT_FAIL;
-  ua_running_take(UA_FN_HID, 0);
-  return UA_EXIT_OK;
+  return serve_fns(&g) < 0 ? UA_EXIT_FAIL : UA_EXIT_OK;
 }
+
+/* HID's part of `start`: the setup's interval, the access in force */
+static unsigned part_interval;
+static int part_created[2];
+
+static int part_prep(struct ua_gadget *g) {
+  struct ua_setup s;
+  if (hid_runs(g))
+    return 0;
+  ua_setup_load(&s);
+  part_interval = s.hid_interval;
+  return UA_DO_STAGE | UA_DO_SERVE;
+}
+
+static int part_stage(struct ua_gadget *g) {
+  return stage_fns(g, part_interval, part_created);
+}
+
+static void part_unstage(struct ua_gadget *g) { unstage_fns(g, part_created); }
+
+static int part_serve(struct ua_gadget *g) { return serve_fns(g); }
+
+const struct ua_part ua_hid_part = {
+    "hid", UA_NEED_HID, part_prep, part_stage, part_unstage, part_serve,
+};
 
 static int do_stop(void) {
   struct ua_gadget g;

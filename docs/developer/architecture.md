@@ -65,6 +65,25 @@ functions, attributes written while unlinked) → `commit`. Failures go to `tear
 - **SIGHUP and SIGPIPE are ignored** process-wide, because releasing Android kills adbd
   and the shell the command may be running from.
 
+### Several functions in one bind (`start`)
+
+A host reads the device's interfaces once, when it enumerates, and configfs refuses to link a
+function into a bound gadget (`config_usb_cfg_link()` returns `EINVAL` while `udc_name` is
+set). So every function added later unbinds the whole device for a moment, and the host loses
+every drive with it: a system it booted from one of them loses its root. `usb-arsenal start
+storage tether hid` avoids that by binding once. Each function exports a `struct ua_part`
+(`usbarsenal.h`) in three steps that its own `<function> start` also uses:
+- **`prep`:** reads the setup and checks everything that can fail before the gadget is
+  touched (images opened and prepared, NAT, a running daemon, the gateway's cable). It returns
+  what is left: nothing when the function runs already, only `serve` for tethering that runs
+  without its network side, else `stage` and `serve`.
+- **`stage`:** runs between the one `begin` and `commit`, and takes out what it made if it
+  fails; `unstage` takes out a function staged before a later one failed, so the commit binds
+  the gadget as it was.
+- **`serve`:** runs after the bind: the tether interface and its daemon, the HID nodes'
+  access, the storage log, then `ua_running_take`. A tether serve that fails removes its
+  function (one more replug), as `tether start` does.
+
 ### The gadget
 
 USB Arsenal builds its own configfs gadget, `usb_arsenal`, next to Android's `g1`, and

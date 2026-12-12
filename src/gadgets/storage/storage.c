@@ -241,24 +241,104 @@ static int serving(const char *ldir, const struct load *l) {
          (ro[0] == '0') == (l->mode == MODE_RW);
 }
 
-/* Every image is prepared first, so a bad one fails before the host sees
- * anything; then all of them load in one begin/commit, one replug however
- * many LUNs. Other LUNs already on the bus stay as they are. */
+/* Every image is prepared before the gadget is touched, so a bad one fails
+ * before the host sees anything. ldir gets each load's LUN directory. */
+static int prep_loads(const struct ua_gadget *g, struct load *ls, int n,
+                      char ldir[][PATH_MAX]) {
+  char fdir[PATH_MAX];
+  for (int i = 0; i < n; i++)
+    if (prepare(&ls[i], g->android_gadget) < 0)
+      return -1;
+  if (ua_gadget_func_dir(g, FUNC, fdir, sizeof(fdir)) < 0)
+    return -1;
+  for (int i = 0; i < n; i++)
+    if (lun_dir(fdir, ls[i].lun, ldir[i], PATH_MAX) < 0)
+      return -1;
+  return shared_rw(ls, n, fdir);
+}
+
+/* What a stage did, so it can be taken back: whether the function was there
+ * before, the LUNs it made, how far it got, and the load that failed */
+struct staged {
+  int existed, made[UA_LUNS], reached, failed;
+};
+
+/* Leave nothing of a stage behind: LUNs it made go, LUNs it loaded that were
+ * already there come back empty, their old medium having gone out first. The
+ * one that failed kept or got back its old medium (lun_load). Other LUNs and
+ * functions stay. */
+static void unstage_loads(struct ua_gadget *g, char ldir[][PATH_MAX],
+                          const struct staged *st) {
+  if (!st->existed)
+    ua_gadget_remove(g, FUNC);
+  else
+    for (int i = st->reached - 1; i >= 0; i--)
+      if (st->made[i])
+        rmdir(ldir[i]);
+      else if (i != st->failed)
+        lun_eject(ldir[i]);
+}
+
+/* Between begin and commit: the function, the LUNs it lacks, and every
+ * medium. A failure takes back what it did. */
+static int stage_loads(struct ua_gadget *g, const struct load *ls, int n,
+                       char ldir[][PATH_MAX], struct staged *st) {
+  char fdir[PATH_MAX];
+  int unlinked = 0;
+  if (ua_gadget_func_dir(g, FUNC, fdir, sizeof(fdir)) < 0)
+    return -1;
+  memset(st, 0, sizeof(*st));
+  st->existed = access(fdir, F_OK) == 0;
+  st->failed = -1;
+  if (ua_gadget_add(g, FUNC, fdir, sizeof(fdir)) < 0)
+    goto fail;
+  for (int i = 0; i < n; i++) {
+    /* lun.0 comes with the function; the rest are made on demand, and only
+     * while the function is out of every config (EBUSY otherwise) */
+    if (ls[i].lun > 0 && access(ldir[i], F_OK) != 0) {
+      if (!unlinked++)
+        ua_gadget_unlink(g, FUNC);
+      if (mkdir(ldir[i], 0755) < 0) {
+        ua_error("Cannot create LUN %d: %s", ls[i].lun, strerror(errno));
+        goto fail;
+      }
+      st->made[i] = 1;
+    }
+    st->reached = i + 1;
+    int r = lun_load(ldir[i], ls[i].path, ls[i].mode, 1);
+    if (r < 0) {
+      if (r == -EBUSY)
+        ua_error("The host still holds the drive locked (EBUSY)");
+      st->failed = i;
+      goto fail;
+    }
+  }
+  return 0;
+
+fail:
+  unstage_loads(g, ldir, st);
+  return -1;
+}
+
+static void serve_loads(const struct load *ls, int n) {
+  for (int i = 0; i < n; i++)
+    ua_log("Serving %s as a %s on LUN %d", ls[i].name,
+           ls[i].mode == MODE_CDROM ? "CD-ROM"
+           : ls[i].mode == MODE_DVD ? "read-only disk with 2048-byte sectors"
+           : ls[i].mode == MODE_RW  ? "writable disk"
+                                    : "read-only disk",
+           ls[i].lun);
+}
+
+/* All of them load in one begin/commit, one replug however many LUNs. Other
+ * LUNs already on the bus stay as they are. */
 static int do_start(struct load *ls, int n) {
   struct ua_gadget g;
-  if (ua_gadget_open(&g) < 0 || ua_check_requirements(&g, UA_NEED_STORAGE) < 0)
-    return UA_EXIT_FAIL;
-  for (int i = 0; i < n; i++)
-    if (prepare(&ls[i], g.android_gadget) < 0)
-      return UA_EXIT_FAIL;
-
-  char fdir[PATH_MAX], ldir[UA_LUNS][PATH_MAX];
-  if (ua_gadget_func_dir(&g, FUNC, fdir, sizeof(fdir)) < 0)
-    return UA_EXIT_FAIL;
-  for (int i = 0; i < n; i++)
-    if (lun_dir(fdir, ls[i].lun, ldir[i], sizeof(ldir[i])) < 0)
-      return UA_EXIT_FAIL;
-  if (shared_rw(ls, n, fdir) < 0)
+  struct staged st;
+  char ldir[UA_LUNS][PATH_MAX];
+  if (ua_gadget_open(&g) < 0 ||
+      ua_check_requirements(&g, UA_NEED_STORAGE) < 0 ||
+      prep_loads(&g, ls, n, ldir) < 0)
     return UA_EXIT_FAIL;
 
   /* Images for LUNs already on the bus, each in the same mode as its LUN: a
@@ -301,59 +381,16 @@ static int do_start(struct load *ls, int n) {
     ua_debug("host holds the medium lock, rebinding to release it");
   }
 
-  int existed = access(fdir, F_OK) == 0, made[UA_LUNS] = {0}, unlinked = 0,
-      reached = 0, failed = -1;
   if (ua_gadget_begin(&g) < 0)
     return UA_EXIT_FAIL;
-  if (ua_gadget_add(&g, FUNC, fdir, sizeof(fdir)) < 0)
-    goto fail;
-  for (int i = 0; i < n; i++) {
-    /* lun.0 comes with the function; the rest are made on demand, and only
-     * while the function is out of every config (EBUSY otherwise) */
-    if (ls[i].lun > 0 && access(ldir[i], F_OK) != 0) {
-      if (!unlinked++)
-        ua_gadget_unlink(&g, FUNC);
-      if (mkdir(ldir[i], 0755) < 0) {
-        ua_error("Cannot create LUN %d: %s", ls[i].lun, strerror(errno));
-        goto fail;
-      }
-      made[i] = 1;
-    }
-    reached = i + 1;
-    int r = lun_load(ldir[i], ls[i].path, ls[i].mode, 1);
-    if (r < 0) {
-      if (r == -EBUSY)
-        ua_error("The host still holds the drive locked (EBUSY)");
-      failed = i;
-      goto fail;
-    }
+  if (stage_loads(&g, ls, n, ldir, &st) < 0) {
+    ua_gadget_commit(&g);
+    return UA_EXIT_FAIL;
   }
   if (ua_gadget_commit(&g) < 0)
     return UA_EXIT_FAIL;
-  for (int i = 0; i < n; i++)
-    ua_log("Serving %s as a %s on LUN %d", ls[i].name,
-           ls[i].mode == MODE_CDROM ? "CD-ROM"
-           : ls[i].mode == MODE_DVD ? "read-only disk with 2048-byte sectors"
-           : ls[i].mode == MODE_RW  ? "writable disk"
-                                    : "read-only disk",
-           ls[i].lun);
+  serve_loads(ls, n);
   return UA_EXIT_OK;
-
-fail:
-  /* Leave nothing of this call behind: LUNs it made go, LUNs it loaded
-   * that were already there come back empty, their old medium having gone
-   * out first. The one that failed kept or got back its old medium
-   * (lun_load). Other LUNs and functions stay live. */
-  if (!existed)
-    ua_gadget_remove(&g, FUNC);
-  else
-    for (int i = reached - 1; i >= 0; i--)
-      if (made[i])
-        rmdir(ldir[i]);
-      else if (i != failed)
-        lun_eject(ldir[i]);
-  ua_gadget_commit(&g);
-  return UA_EXIT_FAIL;
 }
 
 /* Eject every LUN in mask. Those a host has locked all go out in one
@@ -463,18 +500,93 @@ static void close_loads(struct load *ls, int n) {
   }
 }
 
-/* Start what was opened, and record the LUNs that now run */
-static int start_loads(struct load *ls, int n) {
-  int r = do_start(ls, n);
+/* Close what was opened, and on success record the LUNs that now run */
+static void loads_done(struct load *ls, int n, int ok) {
   close_loads(ls, n);
-  if (r == UA_EXIT_OK) {
+  if (ok) {
     unsigned mask = 0;
     for (int i = 0; i < n; i++)
       mask |= 1u << ls[i].lun;
     ua_running_take(UA_FN_STORAGE, mask);
   }
+}
+
+static int start_loads(struct load *ls, int n) {
+  int r = do_start(ls, n);
+  loads_done(ls, n, r == UA_EXIT_OK);
   return r;
 }
+
+/* Every LUN the setup holds, opened; -1 when one fails or there is none */
+static int setup_loads(struct load *ls) {
+  struct ua_setup s;
+  int n = 0;
+  ua_setup_load(&s);
+  for (int lun = 0; lun < UA_LUNS; lun++) {
+    if (!s.lun[lun][0])
+      continue;
+    if (load_from_spec(&ls[n], lun, s.lun[lun]) < 0) {
+      close_loads(ls, n);
+      return -1;
+    }
+    n++;
+  }
+  if (!n) {
+    ua_error("Nothing set up for storage");
+    ua_log("Give an IMAGE, or: " UA_NAME
+           " setup set storage_lun0=auto:/path/to/image.iso");
+    return -1;
+  }
+  return n;
+}
+
+static void load_inquiry(void) {
+  struct ua_config cfg;
+  ua_config_active(&cfg);
+  safe_strncpy(inquiry, cfg.storage_inquiry, sizeof(inquiry));
+}
+
+/* Storage's part of `start`: the setup's LUNs, held from prep to serve */
+static struct load part_ls[UA_LUNS];
+static char part_ldir[UA_LUNS][PATH_MAX];
+static struct staged part_st;
+static int part_n;
+
+static int part_prep(struct ua_gadget *g) {
+  if (ua_gadget_has(g, FUNC) && ua_gadget_live(g))
+    return 0;
+  load_inquiry();
+  if ((part_n = setup_loads(part_ls)) < 0)
+    return -1;
+  if (prep_loads(g, part_ls, part_n, part_ldir) < 0) {
+    close_loads(part_ls, part_n);
+    return -1;
+  }
+  return UA_DO_STAGE | UA_DO_SERVE;
+}
+
+static int part_stage(struct ua_gadget *g) {
+  if (stage_loads(g, part_ls, part_n, part_ldir, &part_st) == 0)
+    return 0;
+  close_loads(part_ls, part_n);
+  return -1;
+}
+
+static void part_unstage(struct ua_gadget *g) {
+  unstage_loads(g, part_ldir, &part_st);
+  close_loads(part_ls, part_n);
+}
+
+static int part_serve(struct ua_gadget *g) {
+  (void)g;
+  serve_loads(part_ls, part_n);
+  loads_done(part_ls, part_n, 1);
+  return 0;
+}
+
+const struct ua_part ua_storage_part = {
+    "storage", UA_NEED_STORAGE, part_prep, part_stage, part_unstage, part_serve,
+};
 
 /* Bring the drives to the setup, deciding against the kernel: a LUN the
  * setup dropped is ejected in place, one whose setup changed since it started
@@ -736,7 +848,7 @@ int ua_cmd_storage(int argc, char **argv) {
     return r;
   struct ua_config cfg;
   ua_config_active(&cfg);
-  safe_strncpy(inquiry, cfg.storage_inquiry, sizeof(inquiry));
+  load_inquiry();
   if (!strcmp(a.action, "start")) {
     struct load ls[UA_LUNS];
     struct ua_setup s;
@@ -744,21 +856,8 @@ int ua_cmd_storage(int argc, char **argv) {
     ua_setup_load(&s);
     if (!a.nimg) {
       /* A bare start runs the setup */
-      for (int lun = 0; lun < UA_LUNS; lun++) {
-        if (!s.lun[lun][0])
-          continue;
-        if (load_from_spec(&ls[n], lun, s.lun[lun]) < 0) {
-          close_loads(ls, n);
-          return UA_EXIT_FAIL;
-        }
-        n++;
-      }
-      if (!n) {
-        ua_error("Nothing set up for storage");
-        ua_log("Give an IMAGE, or: " UA_NAME
-               " setup set storage_lun0=auto:/path/to/image.iso");
+      if ((n = setup_loads(ls)) < 0)
         return UA_EXIT_FAIL;
-      }
       return start_loads(ls, n);
     }
     for (; n < a.nimg; n++) {

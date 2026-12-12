@@ -30,6 +30,7 @@ come before or after its action.
 | `check` | Reports what this kernel can do. |
 | `status` | Shows what is live: drives, HID nodes, the tether link. |
 | `stop` | Turns everything off and gives the USB port back. |
+| `start` | Starts several functions in one replug: [start](#start). |
 | `storage` | Serves ISOs and disk images as drives: [storage](#storage). |
 | `hid` | Adds a keyboard and a mouse: [hid](#hid). |
 | `tether` | Gives the host a network over USB: [tether](#tether). |
@@ -62,6 +63,24 @@ killed half-way, or the phone lost power, `stop` finishes the job.
 
 `check --json` and `status --json` print the same as JSON, for programs: see
 [JSON output](#json-output).
+
+## start
+
+```sh
+usb-arsenal start storage tether hid    # each from its setup, one replug
+```
+
+Starting a function while others run re-plugs the whole device: the host loses every drive
+for a moment, and a system it booted from one of them crashes. `start` adds every function it
+names in one go, so start together what you will need together. Each starts from its
+[setup](#setup), as its own bare `start` would. What can be checked is checked before the
+port is touched, so a missing image or no NAT changes nothing. Tethering's network interface
+only exists once the port is bound: if it cannot be used from here (inside a container with
+its own network namespace), tethering is taken out again, one more replug.
+
+A function that already runs is left as it runs (`<function> apply` brings it to its setup).
+Tethering that runs without its network side (`tether_net=0`) is left alone too; set
+`tether_net=1` and apply to add it.
 
 ## setup
 

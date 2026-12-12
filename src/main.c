@@ -10,11 +10,13 @@
 
 #include "usbarsenal.h"
 
+static int cmd_start(int argc, char **argv);
 static int cmd_status(int argc, char **argv);
 static int cmd_stop(int argc, char **argv);
 static int cmd_help(int argc, char **argv);
 static int cmd_version(int argc, char **argv);
 static void help_status(void);
+static void help_start(void);
 static void help_stop(void);
 
 struct command {
@@ -32,6 +34,7 @@ static const struct command commands[] = {
     {"hid", ua_cmd_hid, ua_help_hid, "Keyboard and mouse nodes (/dev/hidgN)"},
     {"tether", ua_cmd_tether, ua_help_tether,
      "Give the host a network over USB"},
+    {"start", cmd_start, help_start, "Start several functions in one replug"},
     {"stop", cmd_stop, help_stop, "Tear everything down, restore the owner"},
     {"identity", ua_cmd_identity, ua_help_identity,
      "Profiles: IDs, strings, serial, defaults"},
@@ -79,6 +82,7 @@ static void usage(void) {
          "  " UA_NAME " storage start ubuntu.iso\n"
          "  " UA_NAME " hid start\n"
          "  " UA_NAME " tether start\n"
+         "  " UA_NAME " start storage tether hid\n"
          "  " UA_NAME " stop\n\n"
          "Run '" UA_NAME " <command> --help' for a command's actions and "
          "options.\n");
@@ -132,6 +136,21 @@ static void help_status(void) {
          "Examples:\n"
          "  " UA_NAME " status\n"
          "  " UA_NAME " status --json\n");
+}
+
+static void help_start(void) {
+  printf("Usage: " UA_NAME " start FUNCTION...\n\n"
+         "Start each FUNCTION (storage, tether, hid) with its setup, all in\n"
+         "one bind, so the host sees the device plug in once with everything\n"
+         "on it. Starting a function later means a replug of the whole\n"
+         "device: the host loses every drive for a moment, and a system it\n"
+         "booted from one of them with it. So start together what you will\n"
+         "need together.\n\n"
+         "A function that already runs is left as it runs; `<function> apply`\n"
+         "brings it to its setup. Tethering that runs without its network\n"
+         "side gets it, with no replug.\n\n"
+         "Example:\n"
+         "  " UA_NAME " start storage tether hid\n");
 }
 
 static void help_stop(void) {
@@ -214,6 +233,77 @@ static int cmd_status(int argc, char **argv) {
       printf("Pending:    %s differs from its setup; `" UA_NAME " %s apply`\n",
              names[fn], names[fn]);
   return UA_EXIT_OK;
+}
+
+/* Every function named, from its setup, in one bind: each is checked before
+ * the gadget is touched, staged between one begin and commit, then served */
+static int cmd_start(int argc, char **argv) {
+  static const struct ua_part *const parts[] = {&ua_storage_part,
+                                                &ua_tether_part, &ua_hid_part};
+  enum { NPARTS = sizeof(parts) / sizeof(parts[0]) };
+  int want[NPARTS] = {0}, todo[NPARTS] = {0}, need = 0, stage = 0;
+  if (ua_want_help(argc, argv)) {
+    help_start();
+    return UA_EXIT_OK;
+  }
+  if (argc < 2) {
+    ua_usage_error("start", "Name the functions to start: storage, tether, "
+                            "hid");
+    return UA_EXIT_USAGE;
+  }
+  for (int a = 1; a < argc; a++) {
+    int i = 0;
+    while (i < NPARTS && strcmp(argv[a], parts[i]->name))
+      i++;
+    if (i == NPARTS || want[i]) {
+      ua_usage_error("start",
+                     i == NPARTS ? "No such function: %s" : "%s is given twice",
+                     argv[a]);
+      return UA_EXIT_USAGE;
+    }
+    want[i] = 1;
+    need |= parts[i]->need;
+  }
+
+  struct ua_gadget g;
+  if (ua_gadget_open(&g) < 0 || ua_check_requirements(&g, need) < 0)
+    return UA_EXIT_FAIL;
+  /* A prep that fails has touched nothing; what an earlier one opened closes
+   * as this process exits */
+  for (int i = 0; i < NPARTS; i++) {
+    if (!want[i])
+      continue;
+    if ((todo[i] = parts[i]->prep(&g)) < 0)
+      return UA_EXIT_FAIL;
+    if (!todo[i])
+      ua_log("%s already runs; '" UA_NAME " %s apply' brings it to its setup",
+             parts[i]->name, parts[i]->name);
+    stage |= todo[i] & UA_DO_STAGE;
+  }
+
+  if (stage) {
+    if (ua_gadget_begin(&g) < 0)
+      return UA_EXIT_FAIL;
+    for (int i = 0; i < NPARTS; i++) {
+      if (!(todo[i] & UA_DO_STAGE) || parts[i]->stage(&g) == 0)
+        continue;
+      /* The failed one took out what it made; the ones before it go too, so
+       * the gadget binds again as it was */
+      while (i-- > 0)
+        if (todo[i] & UA_DO_STAGE)
+          parts[i]->unstage(&g);
+      ua_gadget_commit(&g);
+      return UA_EXIT_FAIL;
+    }
+    if (ua_gadget_commit(&g) < 0)
+      return UA_EXIT_FAIL;
+  }
+
+  int ret = UA_EXIT_OK;
+  for (int i = 0; i < NPARTS; i++)
+    if ((todo[i] & UA_DO_SERVE) && parts[i]->serve(&g) < 0)
+      ret = UA_EXIT_FAIL;
+  return ret;
 }
 
 static int cmd_stop(int argc, char **argv) {

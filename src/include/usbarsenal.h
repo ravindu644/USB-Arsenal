@@ -256,6 +256,26 @@ void ua_usage_error(const char *cmd, const char *fmt, ...)
 int ua_want_help(int argc, char **argv);
 const char *ua_bad_option(char **argv);
 
+/* One function's share of `start` (main.c), which binds once for all of them.
+ * prep checks, from the setup, all that can fail before the gadget is touched
+ * and returns what is left to do (0 when the function already runs); stage
+ * runs between begin and commit and removes what it made if it fails; unstage
+ * takes a staged function back out when a later one fails; serve runs after
+ * the bind and returns 0 or -1. */
+#define UA_DO_SERVE (1 << 0)
+#define UA_DO_STAGE (1 << 1)
+
+struct ua_part {
+  const char *name;
+  int need; /* UA_NEED_* */
+  int (*prep)(struct ua_gadget *g);
+  int (*stage)(struct ua_gadget *g);
+  void (*unstage)(struct ua_gadget *g);
+  int (*serve)(struct ua_gadget *g);
+};
+
+extern const struct ua_part ua_storage_part, ua_tether_part, ua_hid_part;
+
 /* gadgets/storage/storage.c */
 
 int ua_cmd_storage(int argc, char **argv);

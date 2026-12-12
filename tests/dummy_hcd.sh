@@ -163,6 +163,25 @@ grep -q "$TMP/plain2.iso" $G/functions/mass_storage.ua/lun.0/file || die "bare s
 "$B" $A setup reset || die "setup reset"
 ok "a bare start runs the setup"
 
+# `start` binds once for every function it names. The host gives the device a
+# new devnum on every enumeration, so an unchanged one means no replug
+"$B" $A setup set storage_lun0=auto:$TMP/plain2.iso tether_net=0 || die "setup for start"
+"$B" $A start storage tether hid || die "start storage tether hid"
+configured || die "the host did not configure the gadget after start"
+for f in mass_storage.ua ncm.ua hid.ua_kbd hid.ua_mouse; do
+  [ -L $G/configs/c.1/$f ] || die "start did not link $f"
+done
+N=$(cat "$DEV/devnum")
+"$B" $A start storage tether hid | grep -q "already runs" || die "a second start should leave what runs"
+configured && [ "$(cat "$DEV/devnum")" = "$N" ] || die "a second start replugged"
+"$B" $A stop >/dev/null || die "stop after start"
+# A setup that cannot start fails before the gadget is touched
+"$B" $A setup set storage_lun0=auto:$TMP/missing.iso || die "setup set (missing image)"
+"$B" $A start hid storage 2>/dev/null && die "start must fail on a missing image"
+[ ! -e $G/configs/c.1/hid.ua_kbd ] || die "a failed start linked HID"
+"$B" $A setup reset >/dev/null || die "setup reset after start"
+ok "start: every function in one bind, nothing on a setup that cannot start"
+
 # Profiles read through the C loader, and a profile whose file went is named
 printf ' id_product = 0104 \nbogus=1\n' > "$TMP/p.conf"
 "$B" $A identity show --json "$TMP/p.conf" 2>/dev/null | grep -q '"errors":1,"keys":{"id_vendor":"0x1d6b","id_product":"0x0044"' || die "identity show FILE --json"

@@ -291,18 +291,17 @@ static int undo(struct ua_gadget *g, const char *func, int added) {
   return UA_EXIT_FAIL;
 }
 
-static int do_start(struct tether *t, int rndis, int no_net, int fg) {
-  struct ua_gadget g;
-  if (ua_gadget_open(&g) < 0 || ua_check_requirements(&g, UA_NEED_NET) < 0)
-    return UA_EXIT_FAIL;
+/* Everything about the network side that can fail before the gadget is
+ * touched */
+static int prep_net(const struct tether *t, int no_net) {
   if (!no_net && !t->gateway && !ds_ipt4_nat_available()) {
     ua_error("This kernel cannot NAT (no iptables nat table or MASQUERADE)");
     ua_log("Use --no-net to only add the network function.");
-    return UA_EXIT_FAIL;
+    return -1;
   }
   if (daemon_pid() > 0) {
     ua_error("Tethering is already running; '" UA_NAME " tether stop' first");
-    return UA_EXIT_FAIL;
+    return -1;
   }
   /* The far end is born under its name; one already there (VirtualAP's
    * managed hotspot makes vaplan0) fails every plug, so refuse before the
@@ -318,64 +317,69 @@ static int do_start(struct tether *t, int rndis, int no_net, int fg) {
     ua_error("%s already exists inside the container; give the cable another "
              "name (--gateway-iface)",
              t->gw_iface);
-    return UA_EXIT_FAIL;
+    return -1;
   }
+  return 0;
+}
 
-  const char *func = live_func(&g);
-  int added = 0;
-  if (!func || !ua_gadget_live(&g)) {
-    if (!rndis && ua_ncm_unsafe())
-      ua_log("NCM would crash this Samsung kernel (see 'check'); using RNDIS");
-    func = (rndis || !ua_probe_function(&g, "ncm", NULL)) ? RNDIS : NCM;
-    char dir[PATH_MAX], dev[32], host[32], other[PATH_MAX];
-    ua_gadget_func_dir(&g, func, dir, sizeof(dir));
-    if (ua_gadget_begin(&g) < 0)
-      return UA_EXIT_FAIL;
-    /* With the gadget not live, a tether function already here is what a
-     * crash left. The other kind would be linked beside ours at commit, so it
-     * goes; ours is reused, and either way a failed start removes it. */
-    const char *alt = strcmp(func, NCM) ? NCM : RNDIS;
-    ua_gadget_func_dir(&g, alt, other, sizeof(other));
-    if (access(other, F_OK) == 0)
-      ua_gadget_remove(&g, alt);
-    /* dev_addr and host_addr are EBUSY while the function is linked */
-    ua_gadget_unlink(&g, func);
-    if (ua_gadget_add(&g, func, dir, sizeof(dir)) < 0) {
-      ua_gadget_commit(&g);
-      return UA_EXIT_FAIL;
-    }
-    stable_macs(dev, host, sizeof(dev));
-    if (t->dev_mac[0])
-      safe_strncpy(dev, t->dev_mac, sizeof(dev));
-    if (t->host_mac[0])
-      safe_strncpy(host, t->host_mac, sizeof(host));
-    /* Samsung's 4.x f_ncm creates its netdev only at bind, and its
-     * u_ether_configfs stores dereference that NULL netdev: writing dev_addr
-     * to an unbound instance panics the kernel (the f_ncm patch in
-     * kernel-patches/ fixes it). The show side has always checked, so a read
-     * that fails means there is nothing to set the address on yet. Mainline
-     * creates the netdev with the instance, and the read just succeeds. */
-    char cur[PATH_MAX + 16], mac[32];
-    snprintf(cur, sizeof(cur), "%s/dev_addr", dir);
-    if (read_file(cur, mac, sizeof(mac)) > 0) {
-      write_attr(dir, "dev_addr", dev);
-      write_attr(dir, "host_addr", host);
-    } else {
-      ua_debug("%s has no netdev before bind; the kernel picks the MACs", func);
-    }
-    if (!strcmp(func, RNDIS))
-      rndis_os_desc(&g, dir);
-    if (ua_gadget_commit(&g) < 0)
-      return UA_EXIT_FAIL;
-    added = 1;
+/* NCM, unless the setup asks for RNDIS, the kernel lacks NCM or NCM is not
+ * safe on it */
+static const char *pick_func(const struct ua_gadget *g, int rndis) {
+  if (!rndis && ua_ncm_unsafe())
+    ua_log("NCM would crash this Samsung kernel (see 'check'); using RNDIS");
+  return (rndis || !ua_probe_function(g, "ncm", NULL)) ? RNDIS : NCM;
+}
+
+/* Between begin and commit: the function, with stable MACs */
+static int stage_func(struct ua_gadget *g, const char *func,
+                      const struct tether *t) {
+  char dir[PATH_MAX], dev[32], host[32], other[PATH_MAX];
+  ua_gadget_func_dir(g, func, dir, sizeof(dir));
+  /* With the gadget not live, a tether function already here is what a
+   * crash left. The other kind would be linked beside ours at commit, so it
+   * goes; ours is reused, and either way a failed start removes it. */
+  const char *alt = strcmp(func, NCM) ? NCM : RNDIS;
+  ua_gadget_func_dir(g, alt, other, sizeof(other));
+  if (access(other, F_OK) == 0)
+    ua_gadget_remove(g, alt);
+  /* dev_addr and host_addr are EBUSY while the function is linked */
+  ua_gadget_unlink(g, func);
+  if (ua_gadget_add(g, func, dir, sizeof(dir)) < 0)
+    return -1;
+  stable_macs(dev, host, sizeof(dev));
+  if (t->dev_mac[0])
+    safe_strncpy(dev, t->dev_mac, sizeof(dev));
+  if (t->host_mac[0])
+    safe_strncpy(host, t->host_mac, sizeof(host));
+  /* Samsung's 4.x f_ncm creates its netdev only at bind, and its
+   * u_ether_configfs stores dereference that NULL netdev: writing dev_addr
+   * to an unbound instance panics the kernel (the f_ncm patch in
+   * kernel-patches/ fixes it). The show side has always checked, so a read
+   * that fails means there is nothing to set the address on yet. Mainline
+   * creates the netdev with the instance, and the read just succeeds. */
+  char cur[PATH_MAX + 16], mac[32];
+  snprintf(cur, sizeof(cur), "%s/dev_addr", dir);
+  if (read_file(cur, mac, sizeof(mac)) > 0) {
+    write_attr(dir, "dev_addr", dev);
+    write_attr(dir, "host_addr", host);
+  } else {
+    ua_debug("%s has no netdev before bind; the kernel picks the MACs", func);
   }
+  if (!strcmp(func, RNDIS))
+    rndis_os_desc(g, dir);
+  return 0;
+}
 
+/* After the bind: the interface, then the network side on it. [added]: this
+ * start linked the function, so a failure takes it out again */
+static int serve_net(struct ua_gadget *g, struct tether *t, const char *func,
+                     int added, int no_net, int fg) {
   /* The netdev is registered at bind; give a slow kernel a moment */
-  for (int i = 0; i < 20 && read_ifname(&g, func, t->iface) < 0; i++)
+  for (int i = 0; i < 20 && read_ifname(g, func, t->iface) < 0; i++)
     usleep(100000);
   if (!t->iface[0]) {
     ua_error("The %s function has no network interface", func);
-    return undo(&g, func, added);
+    return undo(g, func, added);
   }
   ua_log("%s is up on %s", !strcmp(func, NCM) ? "NCM" : "RNDIS", t->iface);
   if (no_net) {
@@ -392,17 +396,17 @@ static int do_start(struct tether *t, int rndis, int no_net, int fg) {
     ua_log("Run 'tether start' from the host namespace, or use --no-net and "
            "configure %s there.",
            t->iface);
-    return undo(&g, func, added);
+    return undo(g, func, added);
   }
 
   if (fg) {
     ua_log("Sharing on %s; Ctrl-C to stop", t->iface);
     ua_running_take(UA_FN_TETHER, 0);
-    return serve_owned(t, -1) == 0 ? UA_EXIT_OK : undo(&g, func, added);
+    return serve_owned(t, -1) == 0 ? UA_EXIT_OK : undo(g, func, added);
   }
   if (spawn_daemon(t) < 0) {
     ua_error("The network side did not come up; see the log");
-    return undo(&g, func, added);
+    return undo(g, func, added);
   }
   ua_running_take(UA_FN_TETHER, 0);
   if (t->gateway) {
@@ -416,6 +420,105 @@ static int do_start(struct tether *t, int rndis, int no_net, int fg) {
   ua_log("Host gets %s by DHCP, gateway %s", inet_ntoa(o), ip);
   return UA_EXIT_OK;
 }
+
+static int do_start(struct tether *t, int rndis, int no_net, int fg) {
+  struct ua_gadget g;
+  if (ua_gadget_open(&g) < 0 || ua_check_requirements(&g, UA_NEED_NET) < 0 ||
+      prep_net(t, no_net) < 0)
+    return UA_EXIT_FAIL;
+  const char *func = live_func(&g);
+  int added = 0;
+  if (!func || !ua_gadget_live(&g)) {
+    func = pick_func(&g, rndis);
+    if (ua_gadget_begin(&g) < 0)
+      return UA_EXIT_FAIL;
+    if (stage_func(&g, func, t) < 0) {
+      ua_gadget_commit(&g);
+      return UA_EXIT_FAIL;
+    }
+    if (ua_gadget_commit(&g) < 0)
+      return UA_EXIT_FAIL;
+    added = 1;
+  }
+  return serve_net(&g, t, func, added, no_net, fg);
+}
+
+/* The setup, then the profile where the setup leaves a value empty. t points
+ * into both, so they must last as long as the daemon. Whether RNDIS is asked
+ * for. */
+static int resolve(struct tether *t, const struct ua_config *cfg,
+                   const struct ua_setup *s) {
+  if (parse_address(s->tether_address[0] ? s->tether_address
+                                         : cfg->tether_address,
+                    t) < 0)
+    parse_address("192.168.42.129/24", t);
+  t->dns = s->tether_dns[0]     ? s->tether_dns
+           : cfg->tether_dns[0] ? cfg->tether_dns
+                                : NULL;
+  t->upstream = s->tether_upstream[0]     ? s->tether_upstream
+                : cfg->tether_upstream[0] ? cfg->tether_upstream
+                                          : NULL;
+  t->gw_iface = s->tether_gateway_iface[0] ? s->tether_gateway_iface : "usb0";
+  t->dev_mac = cfg->tether_dev_mac;
+  t->host_mac = cfg->tether_host_mac;
+  if (s->tether_gateway[0]) {
+    t->gateway = 1;
+    t->gw_name = s->tether_gateway;
+  }
+  return !strcmp(s->tether_function[0] ? s->tether_function
+                                       : cfg->tether_function,
+                 "rndis");
+}
+
+/* Tether's part of `start`: the setup, held from prep to serve */
+static struct ua_config part_cfg;
+static struct ua_setup part_setup;
+static struct tether part_t;
+static const char *part_func;
+static int part_no_net, part_added;
+
+static int part_prep(struct ua_gadget *g) {
+  ua_config_active(&part_cfg);
+  ua_setup_load(&part_setup);
+  memset(&part_t, 0, sizeof(part_t));
+  int rndis = resolve(&part_t, &part_cfg, &part_setup);
+  /* A gateway is the network side: tether_net only says whether we serve one */
+  part_no_net = !part_setup.tether_net && !part_t.gateway;
+  part_func = live_func(g);
+  if (part_func && ua_gadget_live(g)) {
+    /* The function is on the bus: at most the network side is missing, and
+     * that needs no replug */
+    if (part_no_net || daemon_pid() > 0)
+      return 0;
+    return prep_net(&part_t, part_no_net) < 0 ? -1 : UA_DO_SERVE;
+  }
+  if (prep_net(&part_t, part_no_net) < 0)
+    return -1;
+  part_func = pick_func(g, rndis);
+  return UA_DO_STAGE | UA_DO_SERVE;
+}
+
+static int part_stage(struct ua_gadget *g) {
+  if (stage_func(g, part_func, &part_t) < 0)
+    return -1;
+  part_added = 1;
+  return 0;
+}
+
+static void part_unstage(struct ua_gadget *g) {
+  ua_gadget_remove(g, part_func);
+}
+
+static int part_serve(struct ua_gadget *g) {
+  return serve_net(g, &part_t, part_func, part_added, part_no_net, 0) ==
+                 UA_EXIT_OK
+             ? 0
+             : -1;
+}
+
+const struct ua_part ua_tether_part = {
+    "tether", UA_NEED_NET, part_prep, part_stage, part_unstage, part_serve,
+};
 
 static int do_stop(void) {
   struct ua_gadget g;
@@ -663,25 +766,7 @@ int ua_cmd_tether(int argc, char **argv) {
   }
   if (edited && ua_setup_save(&s) < 0)
     return UA_EXIT_FAIL;
-  /* The setup, then the profile where the setup leaves a value empty */
-  rndis = !strcmp(
-      s.tether_function[0] ? s.tether_function : cfg.tether_function, "rndis");
-  if (parse_address(s.tether_address[0] ? s.tether_address : cfg.tether_address,
-                    &t) < 0)
-    parse_address("192.168.42.129/24", &t);
-  t.dns = s.tether_dns[0]     ? s.tether_dns
-          : cfg.tether_dns[0] ? cfg.tether_dns
-                              : NULL;
-  t.upstream = s.tether_upstream[0]     ? s.tether_upstream
-               : cfg.tether_upstream[0] ? cfg.tether_upstream
-                                        : NULL;
-  t.gw_iface = s.tether_gateway_iface[0] ? s.tether_gateway_iface : "usb0";
-  t.dev_mac = cfg.tether_dev_mac;
-  t.host_mac = cfg.tether_host_mac;
-  if (s.tether_gateway[0]) {
-    t.gateway = 1;
-    t.gw_name = s.tether_gateway;
-  }
+  rndis = resolve(&t, &cfg, &s);
   /* A pid or a netns names a container the setup cannot: this start only */
   if (gw_pid || gw_path) {
     t.gateway = 1;
