@@ -17,7 +17,8 @@ file transfer work again.
   [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) OpenWrt container as the router.
 - **A keyboard and mouse**, by hand or from a [Quacky](https://github.com/ravindu644/Quacky)
   script that types a whole install.
-- **All at once, on one cable.** Turn each on or off alone; `Stop all` always gives the port back.
+- **All at once, on one cable.** Pick what you need and start it in one go, so a PC booted from
+  the drive stays up; `Stop all` always gives the port back.
 
 ## Get started
 
@@ -25,8 +26,8 @@ file transfer work again.
    checks it for you ([kernel requirements](kernel-patches/README.md)).
 2. Install the APK from the [latest release](https://github.com/ravindu644/USB-Arsenal/releases/latest),
    grant it root, and let it install the backend.
-3. Put an ISO or a disk image in `/sdcard/USB-Arsenal/Disks`, pick it in **Storage**, flip the
-   switch on Home and plug the phone in.
+3. Put an ISO or a disk image in `/sdcard/USB-Arsenal/Disks`, pick it in **Storage**, flip
+   **Storage** on Home, press **Start** and plug the phone in.
 
 A root shell does everything the app does with `usb-arsenal` ([usage](docs/usage.md)). Linux
 boards, containers and the KernelSU module are in the [installation guide](docs/installation.md).

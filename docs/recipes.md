@@ -14,7 +14,8 @@ Windows installer or a rescue image works.
 **2. Load it.** Open **Storage**, tap the ISO under **Files**, and leave **Mode** on `auto`. Auto
 reads the image and picks the right drive type for it.
 
-**3. Turn it on.** On **Home**, flip **Storage** on, then plug the phone into the computer.
+**3. Turn it on.** On **Home**, flip **Storage** on and press **Start**, then plug the phone into
+the computer.
 
 **4. Boot from it.** Restart the computer and open its boot menu. The key is shown for a moment
 at power-on, usually F12, F11, F9 or Esc. The phone is usually listed as
@@ -47,14 +48,15 @@ has a screen and nothing else:
    [Quacky](https://github.com/ravindu644/Quacky) script that runs the whole install.
 3. **Tether** puts the installer online through the phone, for its packages and updates.
 
-All three run at once; turning one off leaves the others running.
+Pick all three on **Home** and press **Start** once, before the machine boots. Turning tether or
+HID on later re-plugs the phone: the machine loses its drive for a moment, and the installer it
+booted from it stops. The app asks before it does that.
 
-From a root shell:
+From a root shell, save the ISO in the setup and start all three in one go:
 
 ```sh
-usb-arsenal storage start /sdcard/USB-Arsenal/Disks/debian.iso
-usb-arsenal hid start
-usb-arsenal tether start
+usb-arsenal setup set storage_lun0=auto:/sdcard/USB-Arsenal/Disks/debian.iso
+usb-arsenal start storage tether hid
 ```
 
 ## A pen drive that lives on your phone
@@ -64,7 +66,7 @@ usb-arsenal tether start
 
 **2. Load it writable.** Tap it under **Files** and set **Mode** to `rw`.
 
-**3. Plug in and format.** Turn Storage on and plug the phone in. The computer sees a new, empty
+**3. Plug in and format.** Flip Storage on, press **Start** and plug the phone in. The computer sees a new, empty
 drive; format it there (exFAT works on Windows, macOS and Linux). From then on it behaves like
 any pen drive.
 

@@ -51,6 +51,12 @@ That happens when switching between disk and CD-ROM, or when the host had locked
 drive (Linux does that to a drive it has open). It is a re-plug by design; the other
 functions come back with it.
 
+**The computer booted from the phone froze when tether or HID was turned on.**
+Adding a function re-plugs the whole device (the kernel cannot add one to a bound gadget), so
+the computer loses its drive for a moment and the system it booted from it stops. Start
+everything it needs together, before it boots: pick them on Home and press **Start**, or
+`usb-arsenal start storage tether hid`.
+
 **Tethering is up but the host has no address.**
 The host's network manager may not have picked up the adapter, especially if its name
 changed because storage or HID were added. On Linux: `nmcli device connect <adapter>`.

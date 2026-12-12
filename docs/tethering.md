@@ -93,6 +93,14 @@ but no internet, add NAT by hand:
 firewall zone, so `--gateway-iface vaplan0` works with no OpenWrt changes, as long as
 VirtualAP itself is not running.
 
+## Changing it while it runs
+
+In the app, change it on the Tether screen and press **Apply** when Back asks. From a root
+shell, `setup set` the new values, then `usb-arsenal tether apply`. Turning DHCP and NAT on or off, or a new upstream, restarts only
+the network side, and the host keeps every drive. A new address, DNS or gateway, or NCM against
+RNDIS, re-plugs the phone, since the host only asks for a new lease when it sees the device
+again. Details are in the [command line reference](usage.md#tether).
+
 ## The host side
 
 - **The adapter's name depends on what else is in the gadget.** On Linux it is

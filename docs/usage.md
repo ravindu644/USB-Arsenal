@@ -42,7 +42,8 @@ come before or after its action.
 
 - **One gadget, three parts.** `storage`, `hid` and `tether` each add or remove their part of
   one USB gadget, so they run together. Adding or removing a part re-plugs the gadget for a
-  moment; the host sees it come back with the other parts intact. Removing the last part gives
+  moment; the host sees it come back with the other parts intact, but a system it booted from a
+  drive stops. [start](#start) adds several parts in one re-plug. Removing the last part gives
   the USB port back to Android.
 - **What each function starts with is saved.** A `start` with arguments saves them into the
   setup, a bare `start` runs what is saved, and `apply` brings what runs in line with it. The
@@ -366,6 +367,9 @@ usb-arsenal check
 
 # Boot a PC from an ISO; auto mode picks the drive type
 usb-arsenal storage start /sdcard/USB-Arsenal/Disks/debian.iso
+
+# Drives, network, keyboard and mouse from the setup, in one re-plug
+usb-arsenal start storage tether hid
 
 # A Windows installer and a writable pen drive, as two drives in one re-plug
 usb-arsenal storage start Win11.iso --mode rw pendrive.img
