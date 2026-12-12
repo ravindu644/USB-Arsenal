@@ -79,10 +79,12 @@
 
     <!-- The sheet Back opens on a function screen with a change not applied yet -->
     <string name="gadget_not_applied">Not applied</string>
-    <string name="gadget_apply_note_storage">The host still sees the drives as they were. Apply loads your changes, and may reconnect every drive; Discard puts your picks back.</string>
-    <string name="gadget_apply_note_tether">Tether still runs as it was. Apply reconnects the gadget, every drive and function with it, for a moment; Discard puts your settings back.</string>
+    <string name="gadget_apply_note_storage">The host still sees the drives as they were. Apply loads your changes; if it has to replug the phone, the host loses every drive for a moment and a system it booted from one stops. Discard puts your picks back.</string>
+    <string name="gadget_apply_note_tether">Tether still runs as it was. Apply replugs the phone, and every function reconnects for a moment; Discard puts your settings back.</string>
+    <string name="gadget_apply_note_tether_drives">Tether still runs as it was. Apply replugs the phone: the host loses every drive for a moment, and a system it booted from one stops. Discard puts your settings back.</string>
     <string name="gadget_apply_note_tether_link">Tether still runs as it was. Apply restarts its network on the same link, and every drive stays; Discard puts your settings back.</string>
-    <string name="gadget_apply_note_hid">HID still runs as it was. Apply reconnects the gadget, every drive and function with it, for a moment.</string>
+    <string name="gadget_apply_note_hid">HID still runs as it was. Apply replugs the phone, and every function reconnects for a moment.</string>
+    <string name="gadget_apply_note_hid_drives">HID still runs as it was. Apply replugs the phone: the host loses every drive for a moment, and a system it booted from one stops.</string>
 
     <!-- Home's row, first line, when the kernel lacks the function; the second line is the
          kernel option it needs -->

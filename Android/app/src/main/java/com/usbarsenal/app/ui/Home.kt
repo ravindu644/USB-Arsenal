@@ -78,7 +78,7 @@ fun HomeScreen(open: (Fn) -> Unit, openLog: () -> Unit, openSettings: () -> Unit
     // pick made before check was read can turn out to be a function it lacks
     val picked = if (bound) emptySet() else Gadget.picked.filter { caps.has(it) }.toSet()
     // A drive the host may be running from: a flip that replugs asks first
-    val drives = bound && status!!.storage.any { it.file.isNotEmpty() }
+    val drives = status.drives()
     var asking by rememberSaveable { mutableStateOf<String?>(null) }
     // The sheet is about a drive the host may be using: with none any more, it has nothing to ask
     LaunchedEffect(drives) { if (!drives) asking = null }

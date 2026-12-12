@@ -84,7 +84,9 @@ The line under the modes says what the chosen mode does, and warns when a CD ima
 `cd`. [The command line reference](usage.md#storage) has the details.
 
 If you change a drive while the computer already sees it, Back asks you to **Apply** (load your
-changes, which may reconnect every drive) or **Discard** (put your picks back).
+changes) or **Discard** (put your picks back). Most changes load in place. A new drive, a new
+type, or a drive the computer holds locked replugs the phone, and a system the computer booted
+from one of its drives stops.
 
 ## Tether
 
@@ -110,8 +112,9 @@ Under **Configure**:
 
 Changed while tethering runs, Back asks you to **Apply**. Turning **DHCP and NAT** on or off, or
 another **Upstream**, applies on the same link: every drive stays. NCM against RNDIS, or a new
-address, DNS or gateway while the computer is online, reconnects the phone, every drive with
-it, so the computer asks for a new address.
+address, DNS or gateway while the computer is online, replugs the phone so the computer asks for
+a new address: it loses every drive for a moment, and a system it booted from one stops. Tails
+powers off when that happens, since it takes a missing boot drive as its emergency shutdown.
 
 [Tethering](tethering.md) explains both modes and what to do on the computer.
 

@@ -388,12 +388,20 @@ fun apply(fn: Fn) {
 // nothing picked: that stops it
 fun canApply(fn: Fn) = Gadget.busy == null && !Gadget.backend.holds() && (startable(fn) || fn == Fn.STORAGE)
 
-// What applying does, for the sheet that asks: the consequence on the host
-private fun applyNote(fn: Fn) = when (fn) {
-    Fn.STORAGE -> str(R.string.gadget_apply_note_storage)
-    // The backend says whether this change replugs; an edit it has not seen yet says it may
-    Fn.TETHER -> str(if (Gadget.status?.replug?.get("tether") == false && !Gadget.unsent(Fn.TETHER)) R.string.gadget_apply_note_tether_link else R.string.gadget_apply_note_tether)
-    Fn.HID -> str(R.string.gadget_apply_note_hid)
+// What applying does, for the sheet that asks: the consequence on the host, which with a drive
+// served is a system it booted from one stopping
+private fun applyNote(fn: Fn): String {
+    val drives = Gadget.status.drives()
+    return str(when (fn) {
+        Fn.STORAGE -> R.string.gadget_apply_note_storage
+        // The backend says whether this change replugs; an edit it has not seen yet says it may
+        Fn.TETHER -> when {
+            Gadget.status?.replug?.get("tether") == false && !Gadget.unsent(Fn.TETHER) -> R.string.gadget_apply_note_tether_link
+            drives -> R.string.gadget_apply_note_tether_drives
+            else -> R.string.gadget_apply_note_tether
+        }
+        Fn.HID -> if (drives) R.string.gadget_apply_note_hid_drives else R.string.gadget_apply_note_hid
+    })
 }
 
 /*
@@ -461,6 +469,9 @@ fun GadgetStatus?.isOn(fn: Fn) = this != null && when (fn) {
     Fn.TETHER -> tether != null
     Fn.HID -> hid.isNotEmpty()
 }
+
+// A drive the host may be running from: a replug then stops a system it booted from one
+fun GadgetStatus?.drives() = this != null && bound && storage.any { it.file.isNotEmpty() }
 
 /*
  * A row's two status lines: live facts while on, what the function does while off (the

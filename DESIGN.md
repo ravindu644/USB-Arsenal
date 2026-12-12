@@ -433,7 +433,9 @@ Storage, Tether and HID work one way.
   applied`, with one line saying what applying does to the host. `Discard` puts the setup back
   as the function started; `Apply` applies it, and Home's bar shows it replugging. Either way
   the screen is left, so it never shows a setup that is not what runs. Nothing else on the
-  screen says a change waits.
+  screen says a change waits. With a drive served, the line for a change that replugs says what
+  the flip's sheet says: the host loses every drive for a moment, and a system it booted from
+  one stops.
 - **Apply is the backend's `<function> apply`,** decided against the kernel. Storage applies LUN
   by LUN, so the host keeps every drive it can: a LUN no longer picked is ejected in place, a
   changed image on a live LUN swaps in place when the type stays the same, a LUN already serving

@@ -75,10 +75,12 @@
 
     <!-- The sheet Back opens on a function screen with a change not applied yet -->
     <string name="gadget_not_applied">未应用</string>
-    <string name="gadget_apply_note_storage">主机看到的驱动器仍保持原状。选择「应用」会加载更改，并可能重连所有驱动器；选择「放弃」会还原选择。</string>
-    <string name="gadget_apply_note_tether">USB 网络共享仍按原设置运行。选择「应用」会短暂重连 USB 设备及其所有驱动器和功能；选择「放弃」会还原设置。</string>
+    <string name="gadget_apply_note_storage">主机看到的驱动器仍保持原状。选择「应用」会加载更改；如果需要重新插拔手机，主机会短暂失去所有驱动器，从其中某个驱动器启动的系统将会停止运行。选择「放弃」会还原选择。</string>
+    <string name="gadget_apply_note_tether">USB 网络共享仍按原设置运行。选择「应用」会重新插拔手机，所有功能会短暂重连；选择「放弃」会还原设置。</string>
+    <string name="gadget_apply_note_tether_drives">USB 网络共享仍按原设置运行。选择「应用」会重新插拔手机：主机会短暂失去所有驱动器，从其中某个驱动器启动的系统将会停止运行。选择「放弃」会还原设置。</string>
     <string name="gadget_apply_note_tether_link">USB 网络共享仍按原设置运行。选择「应用」会在同一链路上重启其网络服务，所有驱动器保持连接；选择「放弃」会还原设置。</string>
-    <string name="gadget_apply_note_hid">HID 键鼠模拟仍按原设置运行。选择「应用」会短暂重连 USB 设备及其所有驱动器和功能。</string>
+    <string name="gadget_apply_note_hid">HID 键鼠模拟仍按原设置运行。选择「应用」会重新插拔手机，所有功能会短暂重连。</string>
+    <string name="gadget_apply_note_hid_drives">HID 键鼠模拟仍按原设置运行。选择「应用」会重新插拔手机：主机会短暂失去所有驱动器，从其中某个驱动器启动的系统将会停止运行。</string>
 
     <!-- Home's row, first line, when the kernel lacks the function; the second line is the
          kernel option it needs -->
