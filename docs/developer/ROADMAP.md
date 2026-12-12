@@ -52,6 +52,10 @@ Tick a box only when the item is merged and verified as described in its phase.
       recovers. a166p (5.15): `g1` rebound, `kill -9` recovered, `adb devices` saw the
       phone again. S10 (M62 4.14): `stop` after an NCM tether gave back
       `mtp,conn_gadget,adb` and ADB returned
+- [x] `start FUNCTION...`: every function named, from its setup, in one bind (each split into
+      prep, stage and serve); `tests/dummy_hcd.sh` checks one enumeration and nothing linked
+      on a setup that cannot start (passes on Fedora, kernel 7.3)
+- [ ] Hardware: `start storage tether hid` on the a166p, the PC boots Alpine from the drive
 
 ## Phase 1. `storage`
 - [x] `start IMAGE` with `--mode auto|cdrom|disk|rw` and `--lun N`
@@ -157,6 +161,14 @@ Tick a box only when the item is merged and verified as described in its phase.
 - [x] IPv6 in gateway mode: the Android side keeps IPv6 off on `usb0`, the bridge and
       the veth; OpenWrt's odhcpd (VirtualAP's `vaplan` settings) serves the host. Verified
       on the a166p with `--gateway-iface vaplan0`
+- [x] `tether apply` restarts the network side on the same link when the host holds nothing
+      stale (DHCP and NAT on or off, upstream, the gateway's cable name), and replugs for
+      NCM against RNDIS or a new address, DNS or gateway while served; `net_down` takes off
+      only the address it added; a function the kernel lacks is refused before anything goes.
+      `tests/dummy_hcd.sh` counts the replugs by devnum (passes on Fedora, kernel 7.3, which
+      has no RNDIS, so the refusal path ran)
+- [ ] Hardware: Alpine booted from the drive stays up while tethering's network side is
+      turned on and off (a166p)
 
 ## Phase 5. Daemon, containers, gateway (see [containers.md](../containers.md))
 - [x] Workspace `/data/local/USB-Arsenal` / `/var/lib/USB-Arsenal`, laid out like
@@ -733,3 +745,15 @@ Tick a box only when the item is merged and verified as described in its phase.
   regenerated from its own preimage (mainline 5.15, 6.1 and 6.6 by blob hash, Android's 6.12);
   the 5.15 and Samsung 5.10 patches apply whole to the a166p and S908E trees. The 4.x copies keep
   the flag where it was: those kernels have no module ABI to keep.
+- 2026-12-12: One bind for several functions, and tether changes without a replug. Turning
+  tethering on while a PC ran Alpine from our drive crashed it: configfs refuses to link a
+  function into a bound gadget (`config_usb_cfg_link()`, `EINVAL` while `udc_name` is set), so
+  every function added later unbinds the whole device and the host loses its root disk.
+  `usb-arsenal start storage tether hid` now binds once for all of them, each function split
+  into prep (everything that can fail before the gadget is touched), stage and serve
+  (`struct ua_part`). `tether apply` replugs only when the host must see the device again
+  to renew its lease (a host asks only on a new enumeration, and a short carrier blip does
+  not make every DHCP client ask): NCM against RNDIS, or a new address, DNS or gateway while
+  served. DHCP and NAT on or off restart the daemon on the same link, taken down while
+  nothing is served, and `net_down` now removes the IPv4 address it added and flushes IPv6.
+  The app's side is being designed first.
