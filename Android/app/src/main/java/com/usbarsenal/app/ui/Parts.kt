@@ -414,6 +414,13 @@ fun <T> Redraw(
         val leaving = transition.targetState == EnterExitState.PostExit
         Box(
             modifier.then(if (leaving) Modifier.pointerInput(Unit) { swallowTouches() } else Modifier).drawWithContent {
+                // Settled, nothing clips: a focus outline drawn outside the content (the bottom
+                // bar's keys sit flush with its edges) shows whole
+                if (painted >= 1f) {
+                    drawRect(ground)
+                    drawContent()
+                    return@drawWithContent
+                }
                 val h = size.height * painted
                 clipRect(top = if (fromBottom) size.height - h else 0f, bottom = if (fromBottom) size.height else h) {
                     drawRect(ground)
