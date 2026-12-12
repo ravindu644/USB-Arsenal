@@ -749,6 +749,10 @@ Tick a box only when the item is merged and verified as described in its phase.
   regenerated from its own preimage (mainline 5.15, 6.1 and 6.6 by blob hash, Android's 6.12);
   the 5.15 and Samsung 5.10 patches apply whole to the a166p and S908E trees. The 4.x copies keep
   the flag where it was: those kernels have no module ABI to keep.
+- 2026-12-12: No ADB function in our gadget, decided against after reading the kernel's FunctionFS
+  and AOSP adbd: adbd closing `ep0` on every host reset unbinds the gadget it is in, so a PC
+  booting from a served drive would lose it mid-boot. Reasons in architecture.md, "No ADB in our
+  gadget".
 - 2026-12-12: One bind for several functions, and tether changes without a replug. Turning
   tethering on while a PC ran Alpine from our drive crashed it: configfs refuses to link a
   function into a bound gadget (`config_usb_cfg_link()`, `EINVAL` while `udc_name` is set), so

@@ -97,6 +97,26 @@ detector: it changes nothing but a sysfs duplicate-name line in `dmesg`. Riding 
 and removed: Android's HAL rewrites `g1` on every plug and mode change, and racing it
 breaks ADB and MTP.
 
+### No ADB in our gadget
+
+ADB stays off while USB Arsenal holds the port, on purpose. adbd talks through a FunctionFS
+instance, and the kernel unbinds whichever gadget that instance is in each time adbd closes `ep0`
+while bound (`ffs_closed()` calls `unregister_gadget_item()`, in the 4.9 and 5.15 trees alike).
+adbd closes it on every `FUNCTIONFS_DISABLE`, which the host causes with each USB reset or
+disconnect, and whenever adbd restarts (AOSP `packages/modules/adb@1cf2f01`, `daemon/usb.cpp`).
+Android lives with that because init or the gadget HAL rebinds `g1` when adbd sets
+`sys.usb.ffs.ready=1` again. In our gadget every one of those rebinds would be a replug, and a PC
+booting from a served drive resets the bus several times on the way up (firmware, bootloader,
+kernel), so its drive would drop mid-boot. Sharing `g1` instead (NetHunter's way) has the same
+replugs, only recovered by Android, plus the HAL race above. Putting it in ours would also need a
+second FunctionFS name, since `g1` owns `adb` and names are global (`ffs_name_dev()` returns
+EBUSY), mounted over `/dev/usb-ffs/adb`, which adbd hardcodes.
+
+A gadget with no FunctionFS daemon has nothing that can unbind it: a host reset re-enumerates it,
+and Android never writes to it. ADB over the tether link (adbd restarted with
+`service.adb.tcp.port`, firewalled to the USB interface, since adbd cannot listen on one address)
+would work without touching the gadget; it was looked at on 2026-12-12 and not built.
+
 ### Pullup: the Android HACK, and a trap
 
 Android's UDC core comments out the pullup after bind on some kernels, so the host sees
