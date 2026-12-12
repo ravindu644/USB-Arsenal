@@ -24,6 +24,11 @@
 
     <!-- The hero over the function rows -->
     <string name="home_idle">空闲</string>
+    <string name="home_replug_add_title">添加 %1$s</string>
+    <string name="home_replug_stop_title">停止 %1$s</string>
+    <string name="home_replug_note">这会重新插拔手机。主机会短暂失去所有驱动器，从其中某个驱动器启动的系统将会停止运行。</string>
+    <string name="home_replug_add">添加</string>
+    <string name="home_replug_stop">停止</string>
     <!-- The bottom bar once usb-arsenal has not answered three reads in a row -->
     <string name="home_no_answer">usb-arsenal 无响应</string>
     <!-- The attention key: what is wrong with the backend, then its fix -->
@@ -56,6 +61,10 @@
     <string name="gadget_says_hid_start">正在启动 HID 键鼠模拟</string>
     <string name="gadget_says_hid_apply">正在应用 HID 键鼠模拟设置</string>
     <string name="gadget_says_hid_stop">正在停止 HID 键鼠模拟</string>
+    <string name="gadget_says_start">正在启动 %1$s</string>
+    <string name="gadget_says_name_storage">USB 存储模拟</string>
+    <string name="gadget_says_name_tether">USB 网络共享</string>
+    <string name="gadget_says_name_hid">HID 键鼠模拟</string>
 
     <!-- Faults under a row or over the bottom bar; the screen puts a [-] mark before each -->
     <!-- %1$s is the exit code. "setup set" is the command and stays as it is -->
@@ -68,6 +77,7 @@
     <string name="gadget_not_applied">未应用</string>
     <string name="gadget_apply_note_storage">主机看到的驱动器仍保持原状。选择「应用」会加载更改，并可能重连所有驱动器；选择「放弃」会还原选择。</string>
     <string name="gadget_apply_note_tether">USB 网络共享仍按原设置运行。选择「应用」会短暂重连 USB 设备及其所有驱动器和功能；选择「放弃」会还原设置。</string>
+    <string name="gadget_apply_note_tether_link">USB 网络共享仍按原设置运行。选择「应用」会在同一链路上重启其网络服务，所有驱动器保持连接；选择「放弃」会还原设置。</string>
     <string name="gadget_apply_note_hid">HID 键鼠模拟仍按原设置运行。选择「应用」会短暂重连 USB 设备及其所有驱动器和功能。</string>
 
     <!-- Home's row, first line, when the kernel lacks the function; the second line is the
@@ -98,6 +108,7 @@
     <!-- HID's row while off, over two lines -->
     <string name="gadget_row_hid_off_1">一套键盘和鼠标</string>
     <string name="gadget_row_hid_off_2">供主机使用</string>
+    <string name="gadget_row_not_started">未启动</string>
 
     <!-- What the Root step shows after "$ su", as a shell would print it; su is the command -->
     <string name="gadget_su_none">（无 su）</string>
@@ -464,9 +475,11 @@
     <string name="parts_port_bound">已绑定</string>
     <string name="parts_port_replugging">重连中</string>
     <string name="parts_port_stopping">停止中</string>
+    <string name="parts_port_applying">应用中</string>
     <string name="parts_port_failed">失败</string>
     <string name="parts_port_android">端口由 Android 管理</string>
     <string name="parts_stop_all">全部停止</string>
+    <string name="parts_start">启动</string>
     <!-- Settings: the colour themes, named after the screens they copy; a name can stay as it is -->
     <string name="parts_theme_amber">琥珀色</string>
     <string name="parts_theme_orange">橙黄色</string>

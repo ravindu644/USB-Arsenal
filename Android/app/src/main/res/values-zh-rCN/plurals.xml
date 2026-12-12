@@ -4,6 +4,9 @@
     <plurals name="home_up">
         <item quantity="other">%1$d启用</item>
     </plurals>
+    <plurals name="home_set">
+        <item quantity="other">%1$d已选</item>
+    </plurals>
     <!-- Storage's row: on with no image in any drive -->
     <plurals name="gadget_row_empty_drives">
         <item quantity="other">%1$d 个空驱动器</item>
