@@ -749,6 +749,10 @@ Tick a box only when the item is merged and verified as described in its phase.
   regenerated from its own preimage (mainline 5.15, 6.1 and 6.6 by blob hash, Android's 6.12);
   the 5.15 and Samsung 5.10 patches apply whole to the a166p and S908E trees. The 4.x copies keep
   the flag where it was: those kernels have no module ABI to keep.
+- 2026-12-12: Each drive is named after its image. With no `storage_inquiry` in the profile, a
+  LUN's SCSI inquiry is a blank vendor, the image's name (extension cut) as the 16-character
+  product, and a blank revision. An MSI laptop's UEFI boot menu listed the a166p's two drives as
+  `minios-trixie-xf` and `ventoy` instead of `Linux File-Stor Gadget0515` twice.
 - 2026-12-12: No ADB function in our gadget, decided against after reading the kernel's FunctionFS
   and AOSP adbd: adbd closing `ep0` on every host reset unbinds the gadget it is in, so a PC
   booting from a served drive would lose it mid-boot. Reasons in architecture.md, "No ADB in our

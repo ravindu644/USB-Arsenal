@@ -15,7 +15,7 @@
 
 #define FUNC UA_F_STORAGE
 
-/* The profile's SCSI inquiry string, empty for the kernel's own */
+/* The profile's SCSI inquiry string, empty for each image's own name */
 static char inquiry[32];
 
 static const char *const mode_names[] = {"auto", "cdrom", "dvd", "disk", "rw"};
@@ -120,14 +120,37 @@ static int lun_eject_wait(const char *ldir) {
   return r;
 }
 
+/* What a firmware's boot menu lists the drive as: the SCSI inquiry's
+ * vendor(8) product(16) revision(4). The profile's string when it sets one,
+ * else the image's name with its extension cut, so drives tell apart. Vendor
+ * and revision stay blank: a firmware prints them around the name. */
+static void lun_inquiry(const char *ldir, const char *image) {
+  if (inquiry[0]) {
+    write_attr(ldir, "inquiry_string", inquiry);
+    return;
+  }
+  const char *b = strrchr(image, '/');
+  b = b ? b + 1 : image;
+  const char *dot = strrchr(b, '.');
+  size_t n = dot && dot > b ? (size_t)(dot - b) : strlen(b);
+  char s[8 + 16 + 4 + 1];
+  memset(s, ' ', sizeof(s) - 1);
+  s[sizeof(s) - 1] = '\0';
+  /* SCSI wants printable ASCII; anything else would show as garbage */
+  for (size_t i = 0; i < n && i < 16; i++)
+    s[8 + i] =
+        (unsigned char)b[i] >= 0x20 && (unsigned char)b[i] < 0x7f ? b[i] : '_';
+  write_attr(ldir, "inquiry_string", s);
+}
+
 /* Write order matters: cdrom and ro return EBUSY while a file is open, so
  * the medium goes out first and the new one goes in last.
  * Returns -EBUSY, quietly, when the host holds a medium lock: the caller
  * decides whether a rebind (which clears it) is the way out. With wait set
  * the eject is retried while the kernel processes that disconnect. A medium
  * the kernel refuses puts the old one back. */
-static int lun_load(const char *ldir, const char *path, enum mode mode,
-                    int wait) {
+static int lun_load(const char *ldir, const char *path, const char *name,
+                    enum mode mode, int wait) {
   char cur[PATH_MAX] = "", file[PATH_MAX + 2], ro[4] = "", cdrom[4] = "";
   int old = -1, r = -1;
   snprintf(file, sizeof(file), "%s/file", ldir);
@@ -145,8 +168,6 @@ static int lun_load(const char *ldir, const char *path, enum mode mode,
     }
   }
   write_attr(ldir, "removable", "1");
-  if (inquiry[0])
-    write_attr(ldir, "inquiry_string", inquiry);
   if (write_attr(ldir, "cdrom", mode == MODE_CDROM ? "1" : "0") < 0 &&
       mode == MODE_CDROM) {
     ua_error("This kernel cannot emulate a CD-ROM (no lun.N/cdrom)");
@@ -159,6 +180,7 @@ static int lun_load(const char *ldir, const char *path, enum mode mode,
     ua_error("The kernel refused %s: %s", path, strerror(errno));
     goto restore;
   }
+  lun_inquiry(ldir, name);
   r = 0;
   goto out;
 
@@ -305,7 +327,7 @@ static int stage_loads(struct ua_gadget *g, const struct load *ls, int n,
       st->made[i] = 1;
     }
     st->reached = i + 1;
-    int r = lun_load(ldir[i], ls[i].path, ls[i].mode, 1);
+    int r = lun_load(ldir[i], ls[i].path, ls[i].name, ls[i].mode, 1);
     if (r < 0) {
       if (r == -EBUSY)
         ua_error("The host still holds the drive locked (EBUSY)");
@@ -368,7 +390,7 @@ static int do_start(struct load *ls, int n) {
                mode_names[ls[i].mode]);
         continue;
       }
-      r = lun_load(ldir[i], ls[i].path, ls[i].mode, 0);
+      r = lun_load(ldir[i], ls[i].path, ls[i].name, ls[i].mode, 0);
       if (r == 0)
         ua_log("LUN %d now holds %s (%s)", ls[i].lun, ls[i].name,
                mode_names[ls[i].mode]);

@@ -18,8 +18,8 @@ reads the image and picks the right drive type for it.
 the computer.
 
 **4. Boot from it.** Restart the computer and open its boot menu. The key is shown for a moment
-at power-on, usually F12, F11, F9 or Esc. The phone is usually listed as
-`Linux File-Stor Gadget`. Pick it.
+at power-on, usually F12, F11, F9 or Esc. The phone is listed by the image's name, its first 16
+characters (`debian-12.8.0-am` for `debian-12.8.0-amd64-netinst.iso`). Pick it.
 
 **5. Give the port back.** When you're done, press **Stop all** on Home, so the phone's own USB
 (ADB, file transfer) works again.
@@ -89,7 +89,7 @@ no kernel patch, since the phone only serves a plain disk.
 **1. Make a pen drive** big enough for your ISOs, as in the recipe above (32 GB, Sparse on).
 
 **2. Install Ventoy from the computer.** Run Ventoy's installer and choose the drive named
-`Linux File-Stor Gadget`. Check the size before you press install:
+after the image you made. Check the size before you press install:
 Ventoy erases the drive it installs to, and you don't want that to be the computer's own disk.
 
 **3. Copy ISOs** onto the drive's `Ventoy` partition, like onto any pen drive.

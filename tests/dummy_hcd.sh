@@ -60,13 +60,17 @@ printf '\125\252' | dd of="$TMP/disk.img" bs=1 seek=510 conv=notrunc 2>/dev/null
 configured || die "host did not configure the gadget"
 grep -q 1 $G/functions/mass_storage.ua/lun.0/ro || die "auto mode should pick a read-only disk"
 grep -q 0 $G/functions/mass_storage.ua/lun.0/cdrom || die "MBR image must not be a CD-ROM"
-ok "storage start: bound, configured, disk mode"
+# The boot menu's name: blank vendor, the image's name as the product, blank revision
+[ "$(cat $G/functions/mass_storage.ua/lun.0/inquiry_string)" = "        disk                    " ] ||
+  die "the inquiry string should be the image's name"
+ok "storage start: bound, configured, disk mode, named after the image"
 
 # No MBR: auto mode must fall back to CD-ROM. A mode change rebinds, by design.
 truncate -s 2M "$TMP/plain.iso"
 "$B" $A storage start "$TMP/plain.iso" || die "storage hot-swap"
 grep -q 1 $G/functions/mass_storage.ua/lun.0/cdrom || die "plain image should be a CD-ROM"
 grep -q "$TMP/plain.iso" $G/functions/mass_storage.ua/lun.0/file || die "swap did not load the new image"
+grep -q '^        plain  ' $G/functions/mass_storage.ua/lun.0/inquiry_string || die "a swap should rename the drive"
 configured || die "the host did not configure the gadget after the mode change"
 ok "storage switch to CD-ROM mode"
 

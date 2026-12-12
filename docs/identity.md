@@ -27,7 +27,7 @@ ignores `tether_address`.
 | `manufacturer`, `product`, `configuration` | `USB Arsenal` | printable ASCII, at most 126 characters |
 | `serial` | empty | empty: `ro.serialno`, or `/etc/machine-id` |
 | `max_power` | `250` | mA, 0 to 500 |
-| `storage_inquiry` | empty | SCSI vendor(8) product(16) revision(4), at most 28 characters; empty: the kernel's "Linux File-Stor Gadget" |
+| `storage_inquiry` | empty | SCSI vendor(8) product(16) revision(4), at most 28 characters, for every drive; empty: each drive is named after its image (its first 16 characters, vendor and revision blank), which is what a boot menu lists |
 | `tether_dev_mac`, `tether_host_mac` | empty | empty: derived from the device seed, stable |
 | `storage_mode` | `auto` | `auto`, `cdrom`, `dvd`, `disk`, `rw` |
 | `tether_function` | `ncm` | `ncm`, `rndis` |
