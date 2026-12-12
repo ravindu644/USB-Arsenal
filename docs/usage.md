@@ -271,9 +271,15 @@ usb-arsenal tether start [--rndis | --ncm] [--address CIDR] [--dns IP[,IP]] [--u
 usb-arsenal tether start --gateway CONTAINER [--gateway-iface IFACE]
 usb-arsenal tether start --no-net
 usb-arsenal tether start                   # with the setup's options
-usb-arsenal tether apply                   # restart with the setup if it changed, in one replug
+usb-arsenal tether apply                   # restart with the setup if it changed
 usb-arsenal tether stop
 ```
+
+`apply` restarts only the network side, and the host keeps every drive, when nothing the host
+holds goes stale: DHCP and NAT turned on or off (`tether_net`, the link goes down while off), a
+new upstream, a new name for the gateway's cable. A host asks for a new lease only when it sees
+the device again, so NCM against RNDIS, or a new address, DNS or gateway while the host is
+served, re-plugs the device, every function with it.
 
 | Option | Meaning |
 |---|---|
@@ -335,6 +341,7 @@ The live gadget, every key always present:
 | `boot_id` | this boot's id, so a reader never takes a status from before a reboot as live |
 | `setup`, `running` | every key of the [setup](#setup), as set up and as the last successful start of each function used; `running` is empty for a function that is off |
 | `pending` | `storage`, `tether`, `hid`: `1` when the function is linked and its setup differs from what started it (an empty value is compared as the profile's), so `<function> apply` would change something |
+| `replug` | `tether`: `1` when applying tether's pending setup would re-plug the device, `0` when it would restart only the network side (see [tether](#tether)) |
 
 ### identity show --json
 

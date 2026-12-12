@@ -30,8 +30,12 @@ void ua_help_tether(void) {
       "  start   Add the network function and start sharing. The options\n"
       "          given are saved as the setup (see `setup`); with none, the\n"
       "          saved setup starts.\n"
-      "  apply   Restart with the setup if it changed since the start, in\n"
-      "          one replug; start if not running\n"
+      "  apply   Restart with the setup if it changed since the start;\n"
+      "          start if not running. Turning DHCP and NAT on or off, or\n"
+      "          a new upstream, restarts the network side on the same\n"
+      "          link. NCM against RNDIS, or a new address, DNS or gateway\n"
+      "          while the host is served, replugs the device, so the host\n"
+      "          asks for a new lease\n"
       "  stop    Stop sharing and remove the network function\n\n"
       "Options:\n"
       "      --rndis            Use RNDIS instead of NCM. NCM works out of\n"
@@ -85,8 +89,11 @@ static pid_t daemon_pid(void) {
   return ua_read_our_pid(p);
 }
 
-void ua_tether_kill(void) {
+/* 1 when the daemon had to be killed, so what it put on the link and in the
+ * firewall is still there */
+int ua_tether_kill(void) {
   char p[PATH_MAX];
+  int hard = 0;
   pid_t pid = daemon_pid();
   if (pid > 0 && kill(pid, SIGTERM) == 0) {
     /* It removes its NAT rules on the way out; give it time to */
@@ -95,12 +102,14 @@ void ua_tether_kill(void) {
     if (kill(pid, 0) == 0) {
       ua_warn("Tether daemon %d did not exit, killing it", (int)pid);
       kill(pid, SIGKILL);
+      hard = 1;
     }
   }
   pid_path(p, sizeof(p));
   unlink(p);
   info_path(p, sizeof(p));
   unlink(p);
+  return hard;
 }
 
 static int parse_address(const char *s, struct tether *t) {
@@ -323,11 +332,18 @@ static int prep_net(const struct tether *t, int no_net) {
 }
 
 /* NCM, unless the setup asks for RNDIS, the kernel lacks NCM or NCM is not
- * safe on it */
+ * safe on it. NULL, said, when that one is not built: asked before the gadget
+ * is touched, so the host loses nothing over it. */
 static const char *pick_func(const struct ua_gadget *g, int rndis) {
   if (!rndis && ua_ncm_unsafe())
     ua_log("NCM would crash this Samsung kernel (see 'check'); using RNDIS");
-  return (rndis || !ua_probe_function(g, "ncm", NULL)) ? RNDIS : NCM;
+  if (!rndis && ua_probe_function(g, "ncm", NULL))
+    return NCM;
+  if (ua_probe_function(g, "rndis", NULL))
+    return RNDIS;
+  ua_error("This kernel has no rndis gadget function "
+           "(CONFIG_USB_CONFIGFS_RNDIS); use NCM");
+  return NULL;
 }
 
 /* Between begin and commit: the function, with stable MACs */
@@ -429,8 +445,7 @@ static int do_start(struct tether *t, int rndis, int no_net, int fg) {
   const char *func = live_func(&g);
   int added = 0;
   if (!func || !ua_gadget_live(&g)) {
-    func = pick_func(&g, rndis);
-    if (ua_gadget_begin(&g) < 0)
+    if (!(func = pick_func(&g, rndis)) || ua_gadget_begin(&g) < 0)
       return UA_EXIT_FAIL;
     if (stage_func(&g, func, t) < 0) {
       ua_gadget_commit(&g);
@@ -494,7 +509,8 @@ static int part_prep(struct ua_gadget *g) {
   }
   if (prep_net(&part_t, part_no_net) < 0)
     return -1;
-  part_func = pick_func(g, rndis);
+  if (!(part_func = pick_func(g, rndis)))
+    return -1;
   return UA_DO_STAGE | UA_DO_SERVE;
 }
 
@@ -540,11 +556,57 @@ static int do_stop(void) {
   return UA_EXIT_OK;
 }
 
-/* Bring tethering to its setup. Running and unchanged: nothing. Changed: the
- * function is swapped inside one critical section: one replug of the whole
- * gadget (configfs swaps a function only unbound, so every function
- * reconnects), but the port never goes back to Android between the stop and
- * the start. Not running: a start. */
+/* What the host is served over the link: nothing, our DHCP and NAT, or a
+ * container's */
+enum net_mode { NET_NONE, NET_ROUTED, NET_GATEWAY };
+
+static enum net_mode net_mode(const struct ua_setup *s) {
+  return s->tether_gateway[0] ? NET_GATEWAY
+         : s->tether_net      ? NET_ROUTED
+                              : NET_NONE;
+}
+
+/* Whether applying the setup has to replug the device: a function swap, or a
+ * lease the host holds going stale (a new address, DNS or gateway while it is
+ * served). A host asks again only when it sees the device again, and a short
+ * carrier blip does not make every DHCP client ask. Turning the network side
+ * on or off needs no replug: off, the host held no lease of ours; on, the
+ * link goes down (do_apply) and the host lets its lease go. */
+int ua_tether_apply_replugs(const struct ua_setup *setup,
+                            const struct ua_setup *running) {
+  if (ua_setup_key_pending("tether_function", setup, running))
+    return 1;
+  enum net_mode was = net_mode(running), now = net_mode(setup);
+  if (was == NET_NONE || now == NET_NONE)
+    return 0;
+  if (was != now)
+    return 1;
+  if (now == NET_GATEWAY)
+    return ua_setup_key_pending("tether_gateway", setup, running);
+  return ua_setup_key_pending("tether_address", setup, running) ||
+         ua_setup_key_pending("tether_dns", setup, running);
+}
+
+/* Down, as a fresh function's link is: the host sees the carrier go and lets
+ * go of what it had from us */
+static void link_down(const struct ua_gadget *g) {
+  char ifname[IFNAMSIZ];
+  const char *func = live_func(g);
+  ds_nl_ctx_t *ctx;
+  if (!func || read_ifname(g, func, ifname) < 0 || !(ctx = ds_nl_open()))
+    return;
+  if (ds_nl_link_down(ctx, ifname) < 0)
+    ua_warn("Cannot take %s down; the host may keep its lease", ifname);
+  ds_nl_close(ctx);
+}
+
+/* Bring tethering to its setup. Running and unchanged: nothing. A change the
+ * host need not see (ua_tether_apply_replugs): the daemon restarts on the same
+ * link, and the host keeps every function. Otherwise the function is swapped
+ * inside one critical section: one replug of the whole gadget (configfs swaps
+ * a function only unbound, so every function reconnects), but the port never
+ * goes back to Android between the stop and the start. Not running: a
+ * start. */
 static int do_apply(struct tether *t, int rndis, int no_net) {
   struct ua_setup s, r;
   struct ua_gadget g;
@@ -558,7 +620,26 @@ static int do_apply(struct tether *t, int rndis, int no_net) {
     ua_log("Tethering already runs its setup");
     return UA_EXIT_OK;
   }
-  ua_tether_kill();
+  /* What a swap brings in must be there before anything is taken down */
+  int replug = ua_tether_apply_replugs(&s, &r);
+  if (replug && !pick_func(&g, rndis))
+    return UA_EXIT_FAIL;
+  int hard = ua_tether_kill();
+  if (!replug) {
+    /* A daemon that had to be killed left its address and rules on the link.
+     * Only a new function would start clean, and this apply was promised (to
+     * the app, as replug.tether 0) to keep the host's drives: refuse rather
+     * than replug under a system the host may be running from one */
+    if (hard) {
+      ua_error("The tether daemon would not exit, so its network may still be "
+               "on the link; nothing was replugged. '" UA_NAME
+               " tether stop' takes the link out");
+      return UA_EXIT_FAIL;
+    }
+    if (no_net)
+      link_down(&g);
+    return do_start(t, rndis, no_net, 0);
+  }
   if (ua_gadget_begin(&g) < 0)
     return UA_EXIT_FAIL;
   ua_gadget_remove(&g, NCM);

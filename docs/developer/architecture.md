@@ -185,11 +185,19 @@ What each function starts with, in the same format and through the same table ma
 
 `<function> apply` brings what runs to the setup, deciding against the kernel: storage LUN by
 LUN (eject, in-place swap under the lock, one commit for the rest, nothing for a LUN already
-serving its file), tether and HID by swapping the function inside the caller's `begin`, one replug of the whole
-gadget that never hands the port back to Android (`ua_crit_leave` closes that section when
-`do_start` committed).
-`status --json` prints `boot_id`, `setup`, `running` and `pending` (linked and the two differ,
-empty values compared as the profile's). The Android app is one client of this: it edits the
+serving its file), HID, and tether when `ua_tether_apply_replugs` says so, by swapping the
+function inside the caller's `begin`, one replug of the whole gadget that never hands the port
+back to Android (`ua_crit_leave` closes that section when `do_start` committed). Tether replugs
+for NCM against RNDIS, and for a lease the host holds going stale (a new address, DNS or
+gateway while it is served), since a host asks again only when it sees the device again and a
+short carrier blip does not make every DHCP client ask. Turning the network side on or off, or
+a new upstream, only restarts the daemon on the same link (taken down while nothing is
+served): `net_down` takes off the IPv4 address it added (`ds_nl_del_addr4`) and flushes IPv6
+by turning it off and on, so the next start finds a clean link. A daemon that had to be
+SIGKILLed cleaned nothing; rather than replug a host it was told keeps its drives, that apply
+fails and names `tether stop`.
+`status --json` prints `boot_id`, `setup`, `running`, `pending` (linked and the two differ,
+empty values compared as the profile's) and `replug` (whether tether's apply replugs). The Android app is one client of this: it edits the
 setup, starts bare, applies, and shows `pending`; it keeps no setup of its own
 ([research/06-app-state.md](research/06-app-state.md)).
 

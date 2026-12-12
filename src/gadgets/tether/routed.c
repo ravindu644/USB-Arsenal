@@ -220,6 +220,10 @@ int net_up(struct tether *t) {
     return -1;
   }
   int ret = ds_nl_link_up(ctx, t->iface);
+  /* The add replaces an address already there without a word (NLM_F_REPLACE),
+   * so look first: one someone else put there stays when we stop. has_addr4
+   * answers 1 when it cannot tell, which keeps it too. */
+  t->addr_added = !ds_nl_has_addr4(ctx, t->iface, t->ip_be, t->prefix);
   int addr = ds_nl_add_addr4(ctx, t->iface, t->ip_be, t->prefix);
   if (ret < 0 || (addr < 0 && addr != -EEXIST)) {
     ua_error("Cannot bring up %s: %s", t->iface,
@@ -280,6 +284,8 @@ void follow_netdev(struct tether *t) {
   if (ctx) {
     int r = ds_nl_link_up(ctx, t->iface);
     int a = ds_nl_add_addr4(ctx, t->iface, t->ip_be, t->prefix);
+    if (a == 0)
+      t->addr_added = 1;
     if (r < 0 || (a < 0 && a != -EEXIST))
       ua_warn("[NET] Cannot bring up the new %s", t->iface);
     if (t->nat6 && nat6_iface(ctx, t) < 0)
@@ -296,21 +302,33 @@ void net_down(struct tether *t) {
   ds_ipt_remove_nat_rules(AF_INET, t->cidr, t->iface);
   if (t->nat6)
     ds_ipt_remove_nat_rules(AF_INET6, NAT6_CIDR, t->iface);
-  if (is_android()) {
-    ds_nl_ctx_t *ctx = ds_nl_open();
-    if (ctx) {
-      ds_nl_del_rule4(ctx, 0, 0, t->net_be, t->prefix, RT_TABLE_MAIN,
-                      RULE_PRIO_TO);
-      if (t->table > 0)
-        ds_nl_del_rule4(ctx, t->net_be, t->prefix, 0, 0, t->table,
-                        RULE_PRIO_FROM);
-      if (t->nat6)
-        ds_nl_rule6(ctx, 0, &t->prefix6, 64, 0, RT_TABLE_MAIN, RULE_PRIO_TO);
-      if (t->table6 > 0)
-        ds_nl_rule6(ctx, 0, &t->prefix6, 64, 1, t->table6, RULE_PRIO_FROM);
-      ds_nl_close(ctx);
-    }
+  ds_nl_ctx_t *ctx = ds_nl_open();
+  /* The link outlives us when `tether apply` restarts only the network side:
+   * what we put on it goes, or a new address, a gateway or the user's own
+   * setup (--no-net) would find ours still there. Turning IPv6 off and on
+   * flushes every IPv6 address and route on it (addrconf_ifdown), the prefix
+   * route ds_nl_add_route6 replaced included. */
+  if (ctx && t->addr_added)
+    ds_nl_del_addr4(ctx, t->iface, t->ip_be, t->prefix);
+  if (t->nat6) {
+    char p[128];
+    snprintf(p, sizeof(p), "/proc/sys/net/ipv6/conf/%s/disable_ipv6", t->iface);
+    if (write_file(p, "1") == 0)
+      write_file(p, "0");
   }
+  if (ctx && is_android()) {
+    ds_nl_del_rule4(ctx, 0, 0, t->net_be, t->prefix, RT_TABLE_MAIN,
+                    RULE_PRIO_TO);
+    if (t->table > 0)
+      ds_nl_del_rule4(ctx, t->net_be, t->prefix, 0, 0, t->table,
+                      RULE_PRIO_FROM);
+    if (t->nat6)
+      ds_nl_rule6(ctx, 0, &t->prefix6, 64, 0, RT_TABLE_MAIN, RULE_PRIO_TO);
+    if (t->table6 > 0)
+      ds_nl_rule6(ctx, 0, &t->prefix6, 64, 1, t->table6, RULE_PRIO_FROM);
+  }
+  if (ctx)
+    ds_nl_close(ctx);
   /* Forwarding stays on: a Droidspaces container or Android's own tethering
    * may be routing through it by now, and turning it off would cut them */
 }

@@ -56,6 +56,32 @@ int ds_nl_add_addr4(ds_nl_ctx_t *ctx, const char *ifname, uint32_t ip_be,
   return ds_nl_talk(ctx, &req.n);
 }
 
+/* Take an IPv4 address off an interface; not in Droidspaces. The tether
+ * daemon removes its own on the way out, so a restart with another address,
+ * or without a network side, leaves none behind on the link. */
+int ds_nl_del_addr4(ds_nl_ctx_t *ctx, const char *ifname, uint32_t ip_be,
+                    uint8_t prefix) {
+  int idx = ds_nl_get_ifindex(ctx, ifname);
+  if (idx <= 0)
+    return -ENODEV;
+
+  struct {
+    struct nlmsghdr n;
+    struct ifaddrmsg ifa;
+    char buf[64];
+  } req;
+  memset(&req, 0, sizeof(req));
+  req.n.nlmsg_len = NLMSG_LENGTH(sizeof(struct ifaddrmsg));
+  req.n.nlmsg_type = RTM_DELADDR;
+  req.n.nlmsg_flags = NLM_F_REQUEST | NLM_F_ACK;
+  req.ifa.ifa_family = AF_INET;
+  req.ifa.ifa_prefixlen = prefix;
+  req.ifa.ifa_index = (unsigned int)idx;
+
+  nl_addattr(&req.n, (int)sizeof(req), IFA_LOCAL, &ip_be, 4);
+  return ds_nl_talk(ctx, &req.n);
+}
+
 /* Whether ifname still carries this exact IPv4 address. A gadget rebind from
  * another function starting or stopping can flush the address while the kernel
  * keeps the ifindex, so follow_netdev() cannot tell from the index alone that

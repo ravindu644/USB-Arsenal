@@ -263,6 +263,21 @@ int ua_setup_pending(enum ua_fn fn, const struct ua_setup *setup,
   return 0;
 }
 
+/* One key of the two, compared the same way */
+int ua_setup_key_pending(const char *name, const struct ua_setup *setup,
+                         const struct ua_setup *running) {
+  struct ua_config cfg;
+  char a[UA_LUN_SPEC], b[UA_LUN_SPEC];
+  for (size_t i = 0; i < NKEYS; i++)
+    if (!strcmp(keys[i].name, name)) {
+      ua_config_active(&cfg);
+      resolved(setup, &cfg, i, a, sizeof(a));
+      resolved(running, &cfg, i, b, sizeof(b));
+      return strcmp(a, b) != 0;
+    }
+  return 0;
+}
+
 int ua_fn_linked(const struct ua_gadget *g, enum ua_fn fn) {
   switch (fn) {
   case UA_FN_STORAGE:
@@ -288,8 +303,10 @@ static void json_table(const char *name, const struct ua_setup *s, int *first) {
   printf("}");
 }
 
-/* The status --json tail: boot_id, setup, running and pending. Pending is
- * "the function is linked and its draft differs from what started it". */
+/* The status --json tail: boot_id, setup, running, pending and replug.
+ * Pending is "the function is linked and its draft differs from what started
+ * it"; replug says whether applying that replugs the device, for tether, the
+ * one function where it depends on what changed. */
 void ua_setup_json(const struct ua_gadget *g, int live, int *first) {
   struct ua_setup s, r;
   char boot[40];
@@ -306,6 +323,13 @@ void ua_setup_json(const struct ua_gadget *g, int live, int *first) {
     ua_json_int(names[fn],
                 live && ua_fn_linked(g, fn) && ua_setup_pending(fn, &s, &r),
                 &f);
+  f = 1;
+  printf("},\"replug\":{");
+  ua_json_int("tether",
+              live && ua_fn_linked(g, UA_FN_TETHER) &&
+                  ua_setup_pending(UA_FN_TETHER, &s, &r) &&
+                  ua_tether_apply_replugs(&s, &r),
+              &f);
   printf("}");
 }
 

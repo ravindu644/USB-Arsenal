@@ -26,8 +26,10 @@ struct tether {
   char iface[IFNAMSIZ];
   uint32_t ip_be, net_be, mask_be, offer_be;
   uint8_t prefix;
-  char cidr[32]; /* our subnet, for the NAT rules */
-  int table;     /* uplink routing table the FROM rule points at, 0 = none */
+  int addr_added; /* the address was not on the link before; net_down takes it
+                     off */
+  char cidr[32];  /* our subnet, for the NAT rules */
+  int table;      /* uplink routing table the FROM rule points at, 0 = none */
   char uplink[IFNAMSIZ];
   int nat6;   /* IPv6 NAT is up, and the DHCP thread sends RAs */
   int table6; /* uplink IPv6 table the IPv6 FROM rule points at, 0 = none */

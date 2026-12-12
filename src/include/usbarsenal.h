@@ -230,6 +230,8 @@ int ua_setup_set(struct ua_setup *s, const char *assignment);
 int ua_running_take(enum ua_fn fn, unsigned mask);
 int ua_running_clear(enum ua_fn fn);
 int ua_running_clear_lun(int lun);
+int ua_setup_key_pending(const char *name, const struct ua_setup *setup,
+                         const struct ua_setup *running);
 int ua_setup_pending(enum ua_fn fn, const struct ua_setup *setup,
                      const struct ua_setup *running);
 void ua_setup_json(const struct ua_gadget *g, int live, int *first);
@@ -295,6 +297,8 @@ int ua_hid_evict(const struct ua_gadget *g);
 int ua_cmd_tether(int argc, char **argv);
 void ua_help_tether(void);
 void ua_status_tether(const struct ua_gadget *g, int json);
-void ua_tether_kill(void);
+int ua_tether_kill(void);
+int ua_tether_apply_replugs(const struct ua_setup *setup,
+                            const struct ua_setup *running);
 
 #endif /* USBARSENAL_H */

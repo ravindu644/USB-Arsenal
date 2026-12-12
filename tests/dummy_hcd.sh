@@ -182,6 +182,64 @@ configured && [ "$(cat "$DEV/devnum")" = "$N" ] || die "a second start replugged
 "$B" $A setup reset >/dev/null || die "setup reset after start"
 ok "start: every function in one bind, nothing on a setup that cannot start"
 
+# tether apply restarts only the network side on the same link when the host
+# holds nothing that goes stale, and replugs when it does. The network side
+# needs NAT on this PC
+if "$B" $A check --json | grep -q '"nat":1'; then
+  "$B" $A setup set storage_lun0=auto:$TMP/plain2.iso tether_net=0 tether_address=10.77.0.1/24 >/dev/null || die "setup for apply"
+  "$B" $A start storage tether >/dev/null || die "start storage tether"
+  configured || die "the host did not configure storage and tether"
+  # The host is this PC: its end of the link stays out of its own networking,
+  # or the lease the daemon offers would route this PC through itself
+  unhost() {
+    for h in "$DEV":1.*/net/*; do
+      [ -e "$h" ] || continue
+      h=$(basename "$h")
+      ! command -v nmcli >/dev/null || nmcli dev set "$h" managed no 2>/dev/null || true
+      ip link set "$h" down
+    done
+  }
+  unhost
+  IF=$(cat $G/functions/ncm.ua/ifname)
+  N=$(cat "$DEV/devnum")
+  "$B" $A setup set tether_net=1 >/dev/null || die "setup set (network on)"
+  "$B" $A status --json | grep -q '"replug":{"tether":0}' || die "turning the network side on should not say it replugs"
+  "$B" $A tether apply >/dev/null || die "tether apply (network on)"
+  ip -4 addr show dev "$IF" | grep -q "10.77.0.1/24" || die "apply did not bring the network side up on $IF"
+  [ "$(cat "$DEV/devnum")" = "$N" ] || die "turning the network side on replugged"
+  "$B" $A setup set tether_net=0 >/dev/null || die "setup set (network off)"
+  "$B" $A tether apply >/dev/null || die "tether apply (network off)"
+  [ -z "$(ip -4 addr show dev "$IF")" ] || die "the network side left an address on $IF"
+  ip link show "$IF" | grep -q "[<,]UP[,>]" && die "$IF stayed up with nothing served"
+  [ "$(cat "$DEV/devnum")" = "$N" ] || die "turning the network side off replugged"
+  "$B" $A setup set tether_net=1 >/dev/null && "$B" $A tether apply >/dev/null || die "tether apply (network on again)"
+  "$B" $A setup set tether_address=10.78.0.1/24 >/dev/null || die "setup set (address)"
+  "$B" $A status --json | grep -q '"replug":{"tether":1}' || die "a new address while served should say it replugs"
+  "$B" $A tether apply >/dev/null || die "tether apply (address)"
+  configured && [ "$(cat "$DEV/devnum")" != "$N" ] || die "a new address while served must replug"
+  unhost
+  IF=$(cat $G/functions/ncm.ua/ifname)
+  ip -4 addr show dev "$IF" | grep -q "10.78.0.1/24" || die "the new address is not on $IF"
+  "$B" $A setup set tether_function=rndis >/dev/null || die "setup set (rndis)"
+  "$B" $A status --json | grep -q '"replug":{"tether":1}' || die "NCM to RNDIS should say it replugs"
+  N=$(cat "$DEV/devnum")
+  if "$B" $A check --json | grep -q '"rndis":1'; then
+    "$B" $A tether apply >/dev/null || die "tether apply (rndis)"
+    configured && [ "$(cat "$DEV/devnum")" != "$N" ] || die "NCM to RNDIS must replug"
+    [ -L $G/configs/c.1/rndis.ua ] || die "apply did not swap in RNDIS"
+  else
+    # No RNDIS in this kernel: the apply must fail before anything goes
+    "$B" $A tether apply 2>/dev/null && die "tether apply must refuse RNDIS this kernel lacks"
+    [ "$(cat "$DEV/devnum")" = "$N" ] && [ -L $G/configs/c.1/ncm.ua ] || die "a refused swap replugged or dropped NCM"
+  fi
+  grep -q "$TMP/plain2.iso" $G/functions/mass_storage.ua/lun.0/file || die "storage lost its image across the swap"
+  "$B" $A stop >/dev/null || die "stop after apply"
+  "$B" $A setup reset >/dev/null || die "setup reset after apply"
+  ok "tether apply: the network side in place, a stale lease or NCM to RNDIS in one replug"
+else
+  echo "# skipped tether apply: this PC has no NAT"
+fi
+
 # Profiles read through the C loader, and a profile whose file went is named
 printf ' id_product = 0104 \nbogus=1\n' > "$TMP/p.conf"
 "$B" $A identity show --json "$TMP/p.conf" 2>/dev/null | grep -q '"errors":1,"keys":{"id_vendor":"0x1d6b","id_product":"0x0044"' || die "identity show FILE --json"

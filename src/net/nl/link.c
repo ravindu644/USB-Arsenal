@@ -200,6 +200,11 @@ int ds_nl_link_up(ds_nl_ctx_t *ctx, const char *ifname) {
   return ds_nl_link_set_up(ctx, ifname, 1);
 }
 
+/* Not in Droidspaces: a tether whose network side stops takes its link down */
+int ds_nl_link_down(ds_nl_ctx_t *ctx, const char *ifname) {
+  return ds_nl_link_set_up(ctx, ifname, 0);
+}
+
 /* Delete a link by name. Returns 1 when this call removed it, 0 when it was
  * already gone (so callers can log only what they actually did), negative on
  * any other error. */
